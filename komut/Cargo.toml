@@ -1,0 +1,21 @@
+[package]
+name = "cizelge-komut"
+description = "Ders programını komut satırından çözer"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish = false
+
+[[bin]]
+name = "cizelge"
+path = "src/main.rs"
+
+[dependencies]
+cizelge = { path = "../cozucu" }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+
+[lints]
+workspace = true

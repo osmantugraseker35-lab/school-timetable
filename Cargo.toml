@@ -1,0 +1,20 @@
+[workspace]
+resolver = "3"
+members = ["cozucu", "komut"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.98"
+license = "MIT"
+repository = "https://github.com/osmantugraseker35-lab/cizelge"
+
+[workspace.lints.rust]
+unsafe_code = "deny"
+
+[profile.release]
+lto = "thin"
+
+# Testler binlerce küçük problem çözer.
+[profile.dev]
+opt-level = 1

@@ -1,0 +1,305 @@
+//! Okulun verisi: dosyadaki adlı hâli ve çözücünün kullandığı numaralı hâli.
+
+use std::collections::HashMap;
+
+use serde::{Deserialize, Serialize};
+
+/// Haftadaki yer: `gün * günlük saat + saat`.
+pub type Slot = usize;
+
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct SchoolFile {
+    #[serde(rename = "gunler")]
+    pub days: Vec<String>,
+    #[serde(rename = "saat")]
+    pub hours: usize,
+    /// Öğle arasından önceki ders sayısı. Blok ders arayı aşmaz.
+    #[serde(rename = "ogle", default, skip_serializing_if = "Option::is_none")]
+    pub lunch: Option<usize>,
+    #[serde(rename = "siniflar")]
+    pub classes: Vec<ClassFile>,
+    #[serde(rename = "ogretmenler")]
+    pub teachers: Vec<TeacherFile>,
+    #[serde(rename = "derslikler", default)]
+    pub rooms: Vec<RoomFile>,
+    #[serde(rename = "dersler")]
+    pub courses: Vec<CourseFile>,
+}
+
+#[derive(Clone, Debug, Default, Serialize, Deserialize)]
+pub struct ClassFile {
+    #[serde(rename = "ad")]
+    pub name: String,
+    #[serde(rename = "kapali", default, skip_serializing_if = "Vec::is_empty")]
+    pub closed: Vec<Slot>,
+}
+
+#[derive(Clone, Debug, Default, Serialize, Deserialize)]
+pub struct TeacherFile {
+    #[serde(rename = "ad")]
+    pub name: String,
+    #[serde(rename = "kapali", default, skip_serializing_if = "Vec::is_empty")]
+    pub closed: Vec<Slot>,
+    /// Mümkünse ders konmasın.
+    #[serde(rename = "istemedigi", default, skip_serializing_if = "Vec::is_empty")]
+    pub avoided: Vec<Slot>,
+    /// Haftada en az bu kadar gün hiç dersi olmasın.
+    #[serde(rename = "bosGun", default, skip_serializing_if = "is_zero")]
+    pub free_days: usize,
+    #[serde(rename = "gundeEnCok", default, skip_serializing_if = "Option::is_none")]
+    pub daily: Option<usize>,
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct RoomFile {
+    #[serde(rename = "ad")]
+    pub name: String,
+    #[serde(rename = "adet", default = "one")]
+    pub count: usize,
+}
+
+#[derive(Clone, Debug, Default, Serialize, Deserialize)]
+pub struct CourseFile {
+    #[serde(rename = "ad")]
+    pub name: String,
+    #[serde(rename = "siniflar")]
+    pub classes: Vec<String>,
+    #[serde(rename = "ogretmenler")]
+    pub teachers: Vec<String>,
+    #[serde(rename = "derslik", default, skip_serializing_if = "Option::is_none")]
+    pub room: Option<String>,
+    /// Haftalık saatin bloklara bölünüşü: 5 saat için `[2, 2, 1]`. Her blok başka güne konur.
+    #[serde(rename = "dagilim")]
+    pub blocks: Vec<usize>,
+}
+
+fn is_zero(number: &usize) -> bool {
+    *number == 0
+}
+
+fn one() -> usize {
+    1
+}
+
+/// Bir bloğun haftadaki yeri.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
+pub struct Placement {
+    #[serde(rename = "ders")]
+    pub course: usize,
+    #[serde(rename = "yer")]
+    pub slot: Slot,
+    #[serde(rename = "boy")]
+    pub len: usize,
+    #[serde(rename = "kilitli", default, skip_serializing_if = "std::ops::Not::not")]
+    pub locked: bool,
+}
+
+impl Placement {
+    pub fn slots(self) -> std::ops::Range<Slot> {
+        self.slot..self.slot + self.len
+    }
+
+    pub fn covers(self, slot: Slot) -> bool {
+        self.slots().contains(&slot)
+    }
+
+    pub fn same_place(&self, other: &Placement) -> bool {
+        (self.course, self.slot, self.len) == (other.course, other.slot, other.len)
+    }
+
+    pub fn is_inside(self, school: &School) -> bool {
+        self.course < school.courses.len() && self.len > 0 && self.slot < school.slots() && school.fits(self.slot, self.len)
+    }
+}
+
+#[derive(Clone, Debug)]
+pub struct School {
+    pub days: usize,
+    pub hours: usize,
+    pub lunch: Option<usize>,
+    pub classes: Vec<Class>,
+    pub teachers: Vec<Teacher>,
+    pub rooms: Vec<Room>,
+    pub courses: Vec<Course>,
+    pub day_names: Vec<String>,
+}
+
+#[derive(Clone, Debug)]
+pub struct Class {
+    pub name: String,
+    pub open: Vec<bool>,
+    pub courses: Vec<usize>,
+}
+
+#[derive(Clone, Debug)]
+pub struct Teacher {
+    pub name: String,
+    pub open: Vec<bool>,
+    pub avoided: Vec<bool>,
+    pub free_days: usize,
+    pub daily: Option<usize>,
+    pub courses: Vec<usize>,
+}
+
+#[derive(Clone, Debug)]
+pub struct Room {
+    pub name: String,
+    pub count: usize,
+    pub courses: Vec<usize>,
+}
+
+#[derive(Clone, Debug)]
+pub struct Course {
+    pub name: String,
+    pub classes: Vec<usize>,
+    pub teachers: Vec<usize>,
+    pub room: Option<usize>,
+    /// Büyükten küçüğe.
+    pub blocks: Vec<usize>,
+}
+
+impl Course {
+    pub fn total(&self) -> usize {
+        self.blocks.iter().sum()
+    }
+
+    /// Farklı blok boyları ve her birinden kaç tane olduğu.
+    pub fn lengths(&self) -> Vec<(usize, usize)> {
+        let mut found: Vec<(usize, usize)> = Vec::new();
+        for &len in &self.blocks {
+            match found.last_mut() {
+                Some((last, count)) if *last == len => *count += 1,
+                _ => found.push((len, 1)),
+            }
+        }
+        found
+    }
+}
+
+impl School {
+    pub fn parse(json: &str) -> Result<School, String> {
+        let file: SchoolFile = serde_json::from_str(json).map_err(|error| format!("Dosya okunamadı: {error}"))?;
+        School::new(&file)
+    }
+
+    pub fn new(file: &SchoolFile) -> Result<School, String> {
+        let slots = file.days.len() * file.hours;
+        if slots == 0 || file.days.len() > 7 || file.hours > 16 {
+            return Err("Haftada 1-7 gün, günde 1-16 ders olabilir.".into());
+        }
+        if file.lunch.is_some_and(|lunch| lunch == 0 || lunch >= file.hours) {
+            return Err("Öğle arası günün ortasında bir yerde olmalı.".into());
+        }
+        let class_ids = numbered("sınıf", file.classes.iter().map(|class| &class.name))?;
+        let teacher_ids = numbered("öğretmen", file.teachers.iter().map(|teacher| &teacher.name))?;
+        let room_ids = numbered("derslik", file.rooms.iter().map(|room| &room.name))?;
+
+        let marks = |name: &str, slots_marked: &[Slot]| {
+            let mut marked = vec![false; slots];
+            for &slot in slots_marked {
+                *marked.get_mut(slot).ok_or_else(|| format!("{name}: {slot} numaralı saat haftanın dışında."))? = true;
+            }
+            Ok::<_, String>(marked)
+        };
+        let open = |name: &str, closed: &[Slot]| Ok::<_, String>(marks(name, closed)?.into_iter().map(|closed| !closed).collect());
+
+        let mut school = School {
+            days: file.days.len(),
+            hours: file.hours,
+            lunch: file.lunch,
+            classes: Vec::new(),
+            teachers: Vec::new(),
+            rooms: Vec::new(),
+            courses: Vec::new(),
+            day_names: file.days.clone(),
+        };
+        for class in &file.classes {
+            school.classes.push(Class { name: class.name.clone(), open: open(&class.name, &class.closed)?, courses: Vec::new() });
+        }
+        for teacher in &file.teachers {
+            school.teachers.push(Teacher {
+                name: teacher.name.clone(),
+                open: open(&teacher.name, &teacher.closed)?,
+                avoided: marks(&teacher.name, &teacher.avoided)?,
+                free_days: teacher.free_days,
+                daily: teacher.daily,
+                courses: Vec::new(),
+            });
+        }
+        school.rooms = file.rooms.iter().map(|room| Room { name: room.name.clone(), count: room.count, courses: Vec::new() }).collect();
+
+        for (id, course) in file.courses.iter().enumerate() {
+            let label = format!("{} {}", course.classes.join(", "), course.name);
+            let find = |ids: &HashMap<&str, usize>, kind: &str, name: &String| {
+                ids.get(name.as_str()).copied().ok_or_else(|| format!("{label}: \"{name}\" adlı {kind} tanımlı değil."))
+            };
+            let mut classes = course.classes.iter().map(|name| find(&class_ids, "sınıf", name)).collect::<Result<Vec<_>, _>>()?;
+            let mut teachers = course.teachers.iter().map(|name| find(&teacher_ids, "öğretmen", name)).collect::<Result<Vec<_>, _>>()?;
+            for list in [&mut classes, &mut teachers] {
+                list.sort_unstable();
+                list.dedup();
+            }
+            let room = course.room.as_ref().map(|name| find(&room_ids, "derslik", name)).transpose()?;
+            if classes.is_empty() {
+                return Err(format!("{}: sınıfı yok.", course.name));
+            }
+            if course.blocks.is_empty() || course.blocks.iter().any(|&len| len == 0 || len > file.hours) {
+                return Err(format!("{label}: dağılım 1 ile {} arasında sayılardan oluşmalı.", file.hours));
+            }
+            classes.iter().for_each(|&class| school.classes[class].courses.push(id));
+            teachers.iter().for_each(|&teacher| school.teachers[teacher].courses.push(id));
+            room.iter().for_each(|&room| school.rooms[room].courses.push(id));
+            let mut blocks = course.blocks.clone();
+            blocks.sort_unstable_by(|a, b| b.cmp(a));
+            school.courses.push(Course { name: course.name.clone(), classes, teachers, room, blocks });
+        }
+        Ok(school)
+    }
+
+    pub fn slots(&self) -> usize {
+        self.days * self.hours
+    }
+
+    pub fn day_of(&self, slot: Slot) -> usize {
+        slot / self.hours
+    }
+
+    pub fn day(&self, day: usize) -> std::ops::Range<Slot> {
+        day * self.hours..(day + 1) * self.hours
+    }
+
+    /// `len` saatlik blok burada başlayabilir mi: güne sığmalı, öğle arasını aşmamalı.
+    pub fn fits(&self, slot: Slot, len: usize) -> bool {
+        let start = slot % self.hours;
+        start + len <= self.hours && self.lunch.is_none_or(|lunch| start >= lunch || start + len <= lunch)
+    }
+
+    pub fn load(&self, courses: &[usize]) -> usize {
+        courses.iter().map(|&course| self.courses[course].total()).sum()
+    }
+
+    /// `9-A Matematik`
+    pub fn course_name(&self, course: usize) -> String {
+        let course = &self.courses[course];
+        let classes: Vec<&str> = course.classes.iter().map(|&class| self.classes[class].name.as_str()).collect();
+        format!("{} {}", classes.join("+"), course.name)
+    }
+
+    /// `Salı 3. ders`
+    pub fn slot_name(&self, slot: Slot) -> String {
+        format!("{} {}. ders", self.day_names[self.day_of(slot)], slot % self.hours + 1)
+    }
+}
+
+fn numbered<'a>(kind: &str, names: impl Iterator<Item = &'a String>) -> Result<HashMap<&'a str, usize>, String> {
+    let mut found = HashMap::new();
+    for (id, name) in names.enumerate() {
+        if name.trim().is_empty() {
+            return Err(format!("Adı boş {kind} var."));
+        }
+        if found.insert(name.as_str(), id).is_some() {
+            return Err(format!("\"{name}\" adlı {kind} iki kez yazılmış."));
+        }
+    }
+    Ok(found)
+}
