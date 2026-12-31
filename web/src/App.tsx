@@ -1,3 +1,4 @@
+const uiEnglish = typeof document !== 'undefined' && document.documentElement.lang === 'en';
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { flushSync } from 'react-dom';
 
@@ -23,7 +24,7 @@ import type { Doc } from './types.ts';
 import { Welcome } from './Welcome.tsx';
 
 /** Soldan sağa işin yapıldığı sırada. */
-const TABS = { okul: 'Okul', siniflar: 'Sınıflar', ogretmenler: 'Öğretmenler', dersler: 'Dersler', program: 'Program', nobet: 'Nöbet', gelmeyen: 'Gelmeyen', yardim: 'Yardım' } as const;
+const TABS = { okul: (uiEnglish ? "School" : 'Okul'), siniflar: (uiEnglish ? "Classes" : 'Sınıflar'), ogretmenler: (uiEnglish ? "Teachers" : 'Öğretmenler'), dersler: (uiEnglish ? "Courses" : 'Dersler'), program: (uiEnglish ? "Timetable" : 'Program'), nobet: (uiEnglish ? "Duties" : 'Nöbet'), gelmeyen: (uiEnglish ? "Absences" : 'Gelmeyen'), yardim: (uiEnglish ? "Help" : 'Yardım') } as const;
 type Tab = keyof typeof TABS;
 
 /** Adres `#ogretmenler/3` gibi: sekme ve o sekmede açık olan satır. */
@@ -116,16 +117,16 @@ export function App({ store, shelf, example, mode, setMode }: { store: Store; sh
       >
         <header className="ust">
           <div className="acik-program">
-            <h1>çizelge</h1>
+            <h1>{uiEnglish ? "School Timetable" : "çizelge"}</h1>
             {!empty && (
               <p role="status">
-                <b>{files.name ?? 'Adsız program'}</b>
-                <span>{files.dirty ? (files.name === null ? 'kaydedilmedi' : 'son değişiklikler kaydedilmedi') : 'kaydedildi'}</span>
+                <b>{files.name ?? (uiEnglish ? "Untitled timetable" : 'Adsız program')}</b>
+                <span>{files.dirty ? (files.name === null ? (uiEnglish ? "not saved" : 'kaydedilmedi') : (uiEnglish ? "unsaved changes" : 'son değişiklikler kaydedilmedi')) : (uiEnglish ? "saved" : 'kaydedildi')}</span>
               </p>
             )}
             <ModeBar mode={mode} setMode={setMode} />
           </div>
-          <nav aria-label="Bölümler">
+          <nav aria-label={uiEnglish ? "Sections" : "Bölümler"}>
             {Object.entries(TABS).map(([key, label]) => (
               <a key={key} href={`#${key}`} aria-current={key === tab ? 'page' : undefined}>
                 {label}
@@ -134,16 +135,16 @@ export function App({ store, shelf, example, mode, setMode }: { store: Store; sh
           </nav>
           <div className="islemler">
             <button type="button" className={files.dirty ? 'ana' : undefined} disabled={!files.dirty} title="Ctrl+S" onClick={save}>
-              Kaydet
+              {uiEnglish ? "Save" : "Kaydet"}
             </button>
             <button type="button" title="Ctrl+O" onClick={askOpen}>
-              Aç
+              {uiEnglish ? "Open" : "Aç"}
             </button>
             <button type="button" disabled={!state.canUndo} onClick={() => store.undo()}>
-              Geri al
+              {uiEnglish ? "Undo" : "Geri al"}
             </button>
             <button type="button" disabled={!state.canRedo} onClick={() => store.redo()}>
-              Yinele
+              {uiEnglish ? "Redo" : "Yinele"}
             </button>
             <FileMenu doc={state.doc} side={side} files={files} openOutput={() => setOutput(side)} />
           </div>
@@ -153,11 +154,11 @@ export function App({ store, shelf, example, mode, setMode }: { store: Store; sh
             <p className="uyari satir" role="alert">
               <span>{files.error}</span>
               <button type="button" onClick={files.clearError}>
-                Kapat
+                {uiEnglish ? "Close" : "Kapat"}
               </button>
             </p>
           )}
-          {state.invalid && <p className="uyari">Okulun verisinde sorun var: {state.invalid}</p>}
+          {state.invalid && <p className="uyari">{uiEnglish ? 'School data error: ' : 'Okulun verisinde sorun var: '}{state.invalid}</p>}
           {tab !== 'program' && tab !== 'yardim' && <Reminder store={store} state={state} />}
           {tab !== 'yardim' && <Crowded store={store} doc={state.doc} />}
           {tab === 'program' && empty && <Welcome example={files.startExample} open={askOpen} />}
@@ -244,25 +245,25 @@ function FileMenu({ doc, side, files, openOutput }: FileMenuProps) {
   return (
     <>
       <button type="button" className="dosya" popoverTarget="dosya-menu">
-        Dosya
+        {uiEnglish ? "File" : "Dosya"}
       </button>
       <div ref={menu} id="dosya-menu" popover="auto">
-        {item('Yeni program', files.startNew)}
-        {item('Başka adla kaydet', files.askName)}
+        {item((uiEnglish ? "New timetable" : 'Yeni program'), files.startNew)}
+        {item((uiEnglish ? "Save as…" : 'Başka adla kaydet'), files.askName)}
         <hr />
-        {item('Dosya olarak indir', files.toFile)}
-        {item('Bilgisayardaki dosyayı aç', files.pick)}
-        {item(side === 'ogretmenler' ? 'Excel’e aktar (öğretmenler)' : 'Excel’e aktar (sınıflar)', () =>
+        {item((uiEnglish ? "Download file" : 'Dosya olarak indir'), files.toFile)}
+        {item((uiEnglish ? "Open a local file" : 'Bilgisayardaki dosyayı aç'), files.pick)}
+        {item(side === 'ogretmenler' ? (uiEnglish ? "Export teachers to Excel" : 'Excel’e aktar (öğretmenler)') : (uiEnglish ? "Export classes to Excel" : 'Excel’e aktar (sınıflar)'), () =>
           download('ders-programi.csv', toCsv(doc, side), 'text/csv'),
         )}
         <hr />
-        {item('Sınıf ve öğretmen programları (PNG, yazdır)', openOutput)}
-        {item('Çarşaf listeyi yazdır', () => {
+        {item((uiEnglish ? "Class and teacher timetables (PNG or print)" : 'Sınıf ve öğretmen programları (PNG, yazdır)'), openOutput)}
+        {item((uiEnglish ? "Print full timetable" : 'Çarşaf listeyi yazdır'), () => {
           location.hash = 'program';
           setTimeout(() => print());
         })}
         <hr />
-        {item('Örnek okulu aç', files.startExample)}
+        {item((uiEnglish ? "Open sample school" : 'Örnek okulu aç'), files.startExample)}
       </div>
     </>
   );

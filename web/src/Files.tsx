@@ -1,3 +1,4 @@
+const uiEnglish = typeof document !== 'undefined' && document.documentElement.lang === 'en';
 import { type ReactNode, useEffect, useRef, useState } from 'react';
 
 import { emptyDoc, readDoc } from './edit.ts';
@@ -62,7 +63,7 @@ export function useFiles(store: Store, shelf: Shelf, doc: Doc, example: Doc) {
       guard(() => show(next, null, false));
     } catch (problem) {
       setAsking(null);
-      setError(problem instanceof SyntaxError ? `${file.name} açılamadı. Bu sayfadan kaydedilmiş, adı .json ile biten bir dosya seç.` : (problem as Error).message);
+      setError(problem instanceof SyntaxError ? (uiEnglish ? `Could not open ${file.name}. Choose a .json file saved from this page.` : `${file.name} açılamadı. Bu sayfadan kaydedilmiş, adı .json ile biten bir dosya seç.`) : (problem as Error).message);
     }
   };
   const pick = () => picker.current?.click();
@@ -74,7 +75,7 @@ export function useFiles(store: Store, shelf: Shelf, doc: Doc, example: Doc) {
         ref={picker}
         type="file"
         accept=".json,application/json"
-        aria-label="Program dosyası"
+        aria-label={uiEnglish ? "Timetable file" : "Program dosyası"}
         hidden
         onChange={(event) => {
           void openFile(event.target.files?.[0]);
@@ -151,7 +152,7 @@ function SaveDialog({ doc, shelf, name, save, toFile, close }: SaveProps) {
   const ad = text.trim();
   const over = taken.includes(ad) && ad !== name;
   return (
-    <Dialog title="Programı kaydet" close={close}>
+    <Dialog title={uiEnglish ? "Save timetable" : "Programı kaydet"} close={close}>
       <form
         onSubmit={(event) => {
           event.preventDefault();
@@ -164,10 +165,10 @@ function SaveDialog({ doc, shelf, name, save, toFile, close }: SaveProps) {
         }}
       >
         <label>
-          Programın adı
+          {uiEnglish ? "Timetable name" : "Programın adı"}
           <input value={text} onChange={(event) => setText(event.target.value)} autoFocus required maxLength={80} />
         </label>
-        {over && <p className="hata">Bu adda bir kayıt var. Kaydedersen eskisinin yerine geçer.</p>}
+        {over && <p className="hata">{uiEnglish ? "Saving will overwrite the existing timetable with this name." : "Bu adda bir kayıt var. Kaydedersen eskisinin yerine geçer."}</p>}
         {error && (
           <p className="hata" role="alert">
             {error}
@@ -175,17 +176,17 @@ function SaveDialog({ doc, shelf, name, save, toFile, close }: SaveProps) {
         )}
         <div className="dugmeler">
           <button type="submit" className="ana" disabled={!ad}>
-            {over ? 'Eskisinin üstüne kaydet' : 'Kaydet'}
+            {over ? (uiEnglish ? "Overwrite" : 'Eskisinin üstüne kaydet') : (uiEnglish ? "Save" : 'Kaydet')}
           </button>
           <button type="button" onClick={close}>
-            Vazgeç
+            {uiEnglish ? "Cancel" : "Vazgeç"}
           </button>
         </div>
       </form>
       <p>
-        Bu bilgisayarda, bu tarayıcıda saklanır. Başka bilgisayarda açacaksan ya da yedek istiyorsan{' '}
+        {uiEnglish ? 'Saved in this browser only. To back up your timetable or use it on another computer,' : 'Bu bilgisayarda, bu tarayıcıda saklanır. Başka bilgisayarda açacaksan ya da yedek istiyorsan'}{' '}
         <button type="button" className="bag" onClick={toFile}>
-          dosya olarak indir
+          {uiEnglish ? "download a copy" : "dosya olarak indir"}
         </button>
         .
       </p>
@@ -212,9 +213,9 @@ function OpenDialog({ shelf, current, open, removed, pick, close }: OpenProps) {
     setList(shelf.list());
   };
   return (
-    <Dialog title="Kayıtlı programlar" close={close}>
+    <Dialog title={uiEnglish ? "Saved timetables" : "Kayıtlı programlar"} close={close}>
       {list.length === 0 ? (
-        <p>Bu tarayıcıda kayıtlı program yok. Üstteki “Kaydet” ile sakladıkların burada durur.</p>
+        <p>{uiEnglish ? "No timetables saved in this browser yet. Select Save to keep a timetable here." : "Bu tarayıcıda kayıtlı program yok. Üstteki “Kaydet” ile sakladıkların burada durur."}</p>
       ) : (
         <ul className="kayit-listesi">
           {list.map((item) => (
@@ -222,25 +223,25 @@ function OpenDialog({ shelf, current, open, removed, pick, close }: OpenProps) {
               <div>
                 <b>{item.ad}</b>
                 <span>
-                  {when(item.tarih)}, {item.doc.okul.siniflar.length} sınıf, {item.doc.okul.ogretmenler.length} öğretmen{item.ad === current && ', şu an açık'}
+                  {when(item.tarih)}, {item.doc.okul.siniflar.length} {uiEnglish ? "classes" : "sınıf"}, {item.doc.okul.ogretmenler.length} {uiEnglish ? "teachers" : "öğretmen"}{item.ad === current && (uiEnglish ? ", currently open" : ', şu an açık')}
                 </span>
               </div>
               {asked === item.ad ? (
                 <div className="dugmeler">
                   <button type="button" className="tehlike" onClick={() => remove(item.ad)}>
-                    Evet, sil
+                    {uiEnglish ? "Confirm deletion" : "Evet, sil"}
                   </button>
                   <button type="button" onClick={() => setAsked(null)}>
-                    Silme
+                    {uiEnglish ? "Cancel" : "Silme"}
                   </button>
                 </div>
               ) : (
                 <div className="dugmeler">
-                  <button type="button" className="ana" aria-label={`${item.ad}: aç`} onClick={() => open(item)}>
-                    Aç
+                  <button type="button" className="ana" aria-label={(uiEnglish ? `Open ${item.ad}` : `${item.ad}: aç`)} onClick={() => open(item)}>
+                    {uiEnglish ? "Open" : "Aç"}
                   </button>
-                  <button type="button" aria-label={`${item.ad}: sil`} onClick={() => setAsked(item.ad)}>
-                    Sil
+                  <button type="button" aria-label={(uiEnglish ? `Delete ${item.ad}` : `${item.ad}: sil`)} onClick={() => setAsked(item.ad)}>
+                    {uiEnglish ? "Delete" : "Sil"}
                   </button>
                 </div>
               )}
@@ -250,10 +251,10 @@ function OpenDialog({ shelf, current, open, removed, pick, close }: OpenProps) {
       )}
       <div className="dugmeler">
         <button type="button" onClick={pick}>
-          Bilgisayardaki dosyayı aç
+          {uiEnglish ? "Open a local file" : "Bilgisayardaki dosyayı aç"}
         </button>
         <button type="button" onClick={close}>
-          Kapat
+          {uiEnglish ? "Close" : "Kapat"}
         </button>
       </div>
     </Dialog>
@@ -263,8 +264,8 @@ function OpenDialog({ shelf, current, open, removed, pick, close }: OpenProps) {
 function LeaveDialog({ name, keep, leave, close }: { name: string | null; keep: () => void; leave: () => void; close: () => void }) {
   const [error, setError] = useState('');
   return (
-    <Dialog title="Şu anki programı kaydedelim mi?" close={close}>
-      <p>{name === null ? 'Şu an açık olan program daha kaydedilmedi.' : `“${name}” programında kaydedilmemiş değişiklik var.`} Kaydetmezsen geri gelmez.</p>
+    <Dialog title={uiEnglish ? "Save the current timetable?" : "Şu anki programı kaydedelim mi?"} close={close}>
+      <p>{name === null ? (uiEnglish ? "The current timetable has not been saved yet." : 'Şu an açık olan program daha kaydedilmedi.') : (uiEnglish ? `“${name}” has unsaved changes.` : `“${name}” programında kaydedilmemiş değişiklik var.`)} {uiEnglish ? 'Unsaved changes will be lost.' : 'Kaydetmezsen geri gelmez.'}</p>
       {error && (
         <p className="hata" role="alert">
           {error}
@@ -282,13 +283,13 @@ function LeaveDialog({ name, keep, leave, close }: { name: string | null; keep: 
             }
           }}
         >
-          Kaydet ve devam et
+          {uiEnglish ? "Save and continue" : "Kaydet ve devam et"}
         </button>
         <button type="button" onClick={leave}>
-          Kaydetmeden devam et
+          {uiEnglish ? "Discard changes and continue" : "Kaydetmeden devam et"}
         </button>
         <button type="button" onClick={close}>
-          Vazgeç
+          {uiEnglish ? "Cancel" : "Vazgeç"}
         </button>
       </div>
     </Dialog>
