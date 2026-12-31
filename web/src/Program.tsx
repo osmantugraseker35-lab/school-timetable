@@ -123,7 +123,7 @@ function faultText({ pencere, tekDers, istenmeyen }: Faults): string {
   return parts.length > 0 ? `Öğretmenlerde ${parts.join(', ')} var.` : 'Hiçbir öğretmenin boş saati, tek derslik günü ya da istemediği saatte dersi yok.';
 }
 
-function Status({ state: { doc, faults, solving, outcome, moved } }: { state: State }) {
+function Status({ state: { doc, faults, violations, solving, outcome, moved } }: { state: State }) {
   let text = '';
   if (solving?.state === 'araniyor') text = solving.repair ? 'Yer açılıyor…' : 'Kurallara uyan bir program aranıyor…';
   else if (solving?.repair) text = `Şimdilik ${moved.size} blok oynadı, daha azı aranıyor. ${faultText(faults)}`;
@@ -133,7 +133,7 @@ function Status({ state: { doc, faults, solving, outcome, moved } }: { state: St
   else if (doc.program.length === 0) {
     const hours = doc.okul.dersler.reduce((sum, course) => sum + courseHours(course), 0);
     text = `${doc.okul.siniflar.length} sınıf, ${doc.okul.ogretmenler.length} öğretmen, haftada ${hours} saat ders. Program henüz çıkarılmadı.`;
-  } else {
+  } else if (violations.length === 0) {
     text = faultText(faults);
     if (outcome?.kind === 'done' && outcome.repaired) text = `${outcome.moved} blok yer değiştirdi, sarı işaretli. ${text}`;
     else if (outcome?.kind === 'done' && outcome.best && faults.pencere + faults.tekDers + faults.istenmeyen > 0) text += ' Bu kurallarla daha iyisi yok.';
@@ -146,7 +146,7 @@ function Status({ state: { doc, faults, solving, outcome, moved } }: { state: St
 }
 
 function Broken({ state: { doc, violations } }: { state: State }) {
-  const groups = [...Map.groupBy(violations, (line) => line.metin)];
+  const groups = [...Map.groupBy(violations, (line) => (line.tur === 'ders' ? `${courseName(doc.okul.dersler[line.no]!)}: yerleşmemiş saati var` : line.metin))];
   const shown = groups.slice(0, 5);
   return (
     <div className="uyari">

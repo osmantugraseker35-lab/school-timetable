@@ -381,12 +381,12 @@ h3 {
 
 .carsaf-kap {
   overflow: auto;
-  border: 1px solid var(--kalin);
 }
 
 .carsaf {
   width: 100%;
   min-width: 80rem;
+  border: 1px solid var(--kalin);
   border-collapse: separate;
   border-spacing: 0;
   table-layout: fixed;
