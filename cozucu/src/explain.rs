@@ -108,9 +108,9 @@ impl Explanation {
 
 /// Kuralın okunur hâli.
 pub fn describe(school: &School, locked: &[Placement], rule: Rule) -> Line {
-    let closed = |open: &[bool]| {
+    let closed = |verb: &str, open: &[bool]| {
         let text = spans(school, open);
-        if text.is_empty() { "kapalı saati yok".into() } else { format!("kapalı: {text}") }
+        if text.is_empty() { "her saat açık".into() } else { format!("{verb}: {text}") }
     };
     let (kind, id, text) = match rule {
         Rule::Placed(id) => {
@@ -122,13 +122,15 @@ pub fn describe(school: &School, locked: &[Placement], rule: Rule) -> Line {
         }
         Rule::Spread(id) => ("dagilim", id, format!("{}: blokları ayrı günlerde", school.course_name(id))),
         Rule::Teacher(id) => ("ogretmen", id, format!("{} aynı anda tek derste", school.teachers[id].name)),
-        Rule::TeacherClosed(id) => ("ogretmenKapali", id, format!("{} {}", school.teachers[id].name, closed(&school.teachers[id].open))),
+        Rule::TeacherClosed(id) => {
+            ("ogretmenKapali", id, format!("{} {}", school.teachers[id].name, closed("gelemiyor", &school.teachers[id].open)))
+        }
         Rule::TeacherDaily(id) => {
             ("gundeEnCok", id, format!("{} günde en çok {} ders", school.teachers[id].name, school.teachers[id].daily.unwrap_or(0)))
         }
         Rule::TeacherFree(id) => ("bosGun", id, format!("{} haftada {} gün boş", school.teachers[id].name, school.teachers[id].free_days)),
         Rule::Class(id) => ("sinif", id, format!("{} aynı anda tek derste", school.classes[id].name)),
-        Rule::ClassClosed(id) => ("sinifKapali", id, format!("{} {}", school.classes[id].name, closed(&school.classes[id].open))),
+        Rule::ClassClosed(id) => ("sinifKapali", id, format!("{} {}", school.classes[id].name, closed("kapalı", &school.classes[id].open))),
         Rule::ClassGap(id) => ("sinifBosluk", id, format!("{} arada boş saat kalmaz", school.classes[id].name)),
         Rule::Room(id) => ("derslik", id, format!("{}: aynı anda en çok {} ders", school.rooms[id].name, school.rooms[id].count)),
         Rule::Locked(id) => {

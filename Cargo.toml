@@ -1,6 +1,6 @@
 [workspace]
 resolver = "3"
-members = ["cozucu", "komut"]
+members = ["cozucu", "komut", "tarayici"]
 
 [workspace.package]
 version = "0.1.0"
@@ -14,6 +14,14 @@ unsafe_code = "deny"
 
 [profile.release]
 lto = "thin"
+
+# Tarayıcıya inen dosya küçük olsun ama arama da yavaşlamasın.
+[profile.tarayici]
+inherits = "release"
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true
 
 # Testler binlerce küçük problem çözer.
 [profile.dev]

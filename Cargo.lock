@@ -7,11 +7,19 @@ name = "cizelge"
 version = "0.1.0"
 dependencies = [
  "serde",
- "serde_json",
 ]
 
 [[package]]
 name = "cizelge-komut"
+version = "0.1.0"
+dependencies = [
+ "cizelge",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
+name = "cizelge-tarayici"
 version = "0.1.0"
 dependencies = [
  "cizelge",

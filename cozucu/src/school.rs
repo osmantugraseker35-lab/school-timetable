@@ -177,11 +177,6 @@ impl Course {
 }
 
 impl School {
-    pub fn parse(json: &str) -> Result<School, String> {
-        let file: SchoolFile = serde_json::from_str(json).map_err(|error| format!("Dosya okunamadı: {error}"))?;
-        School::new(&file)
-    }
-
     pub fn new(file: &SchoolFile) -> Result<School, String> {
         let slots = file.days.len() * file.hours;
         if slots == 0 || file.days.len() > 7 || file.hours > 16 {

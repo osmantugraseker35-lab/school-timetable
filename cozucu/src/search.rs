@@ -39,12 +39,13 @@ const KINDS: usize = 4;
 
 impl Search {
     pub fn new(school: School, locked: &[Placement], before: &[Placement], seed: u64) -> Search {
-        let encoding = Encoding::solve(&school, locked, before);
+        let before = known(&school, before);
+        let encoding = Encoding::solve(&school, locked, &before);
         let staying = before.iter().filter_map(|&block| encoding.lit(block)).collect();
         Search {
             school,
             encoding,
-            before: before.to_vec(),
+            before,
             staying,
             rng: Rng::new(seed),
             state: State::Looking,
@@ -187,6 +188,19 @@ impl Search {
         };
         self.table.iter().filter(|block| !free(block)).filter_map(|&block| self.encoding.lit(block)).collect()
     }
+}
+
+/// Önceki programdan bu okulda hâlâ karşılığı olan bloklar. Dersin saati azalmışsa fazlası sayılmaz.
+fn known(school: &School, before: &[Placement]) -> Vec<Placement> {
+    let mut known: Vec<Placement> = Vec::new();
+    for block in before {
+        let same = known.iter().filter(|other| (other.course, other.len) == (block.course, block.len)).count();
+        let wanted = school.courses[block.course].blocks.iter().filter(|&&len| len == block.len).count();
+        if same < wanted && !known.iter().any(|other| other.same_place(block)) {
+            known.push(*block);
+        }
+    }
+    known
 }
 
 /// Torbadan çekiliş sırası. Torbada çok kez bulunan öne düşer, sonuçta herkes bir kez geçer.

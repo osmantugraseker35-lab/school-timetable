@@ -5,7 +5,7 @@ use std::time::{Duration, Instant};
 use cizelge::check::{Faults, faults, violations};
 use cizelge::explain::{Explanation, describe};
 use cizelge::generate;
-use cizelge::school::{Placement, School};
+use cizelge::school::{Placement, School, SchoolFile};
 use cizelge::search::{Search, State};
 use serde::{Deserialize, Serialize};
 
@@ -24,8 +24,11 @@ ornek    Denemek için uydurma bir okul üretir.
 /// Neden aranırken harcanacak çakışma.
 const EFFORT: u64 = 300_000;
 
+/// Sayfanın kaydettiği dosyayla aynı biçim.
 #[derive(Serialize, Deserialize)]
 struct TableFile {
+    #[serde(rename = "okul", default)]
+    school: Option<SchoolFile>,
     #[serde(rename = "program")]
     table: Vec<Placement>,
     #[serde(rename = "kusurlar", default, skip_deserializing)]
@@ -62,6 +65,15 @@ fn read(path: &str) -> Result<String, String> {
     fs::read_to_string(path).map_err(|error| format!("{path}: {error}"))
 }
 
+/// Okul tek başına da olabilir, sayfanın kaydettiği dosyanın içinde de.
+fn read_school(path: &str) -> Result<(SchoolFile, School), String> {
+    let mut json: serde_json::Value = serde_json::from_str(&read(path)?).map_err(|error| format!("{path}: {error}"))?;
+    let own = json.get_mut("okul").map(serde_json::Value::take).unwrap_or(json);
+    let file: SchoolFile = serde_json::from_value(own).map_err(|error| format!("{path}: {error}"))?;
+    let school = School::new(&file).map_err(|error| format!("{path}: {error}"))?;
+    Ok((file, school))
+}
+
 fn read_table(school: &School, path: &str) -> Result<Vec<Placement>, String> {
     let file: TableFile = serde_json::from_str(&read(path)?).map_err(|error| format!("{path}: {error}"))?;
     match file.table.iter().find(|block| !block.is_inside(school)) {
@@ -75,7 +87,7 @@ fn number<T: std::str::FromStr>(name: &str, text: &str) -> Result<T, String> {
 }
 
 fn solve(path: &str, options: &[&str]) -> Result<u8, String> {
-    let school = School::parse(&read(path)?).map_err(|error| format!("{path}: {error}"))?;
+    let (file, school) = read_school(path)?;
     let (mut seconds, mut seed, mut output, mut before) = (30.0, 1, None, Vec::new());
     for pair in options.chunks(2) {
         match *pair {
@@ -112,7 +124,7 @@ fn solve(path: &str, options: &[&str]) -> Result<u8, String> {
     }
     let mut table = search.table.clone();
     table.iter_mut().for_each(|block| block.locked = locked.iter().any(|lock| (lock.course, lock.slot) == (block.course, block.slot)));
-    let json = serde_json::to_string(&TableFile { table, faults: search.faults, best: search.state == State::Best })
+    let json = serde_json::to_string(&TableFile { school: Some(file), table, faults: search.faults, best: search.state == State::Best })
         .map_err(|error| error.to_string())?;
     match output {
         Some(path) => fs::write(path, json).map_err(|error| format!("{path}: {error}"))?,
@@ -155,7 +167,7 @@ fn explain(school: &School, locked: &[Placement]) {
 }
 
 fn check(school: &str, table: &str) -> Result<u8, String> {
-    let school = School::parse(&read(school)?).map_err(|error| format!("{school}: {error}"))?;
+    let (_, school) = read_school(school)?;
     let table = read_table(&school, table)?;
     let found = violations(&school, &table);
     for violation in &found {
