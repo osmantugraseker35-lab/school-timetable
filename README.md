@@ -4,7 +4,7 @@ Okulun haftalık ders programını tarayıcıda yapan sayfa. Okulun türünü ve
 
 *[English summary below](#english)*
 
-**[Tarayıcıda dene](https://osmantugraseker35-lab.github.io/cizelge/)**
+**[Tarayıcıda dene](https://osmantugraseker35-lab.github.io/school-timetable/)**
 
 ![Program sekmesi](docs/carsaf.png)
 
@@ -42,7 +42,7 @@ Açılışta "Kendi programım"ı seç. Okul türünü ve sınıfını seçince 
 
 ## İndir
 
-Windows için [cizelge.exe](https://github.com/osmantugraseker35-lab/cizelge/releases/latest/download/cizelge.exe): indirip çift tıkla, kurulum istemez, internetsiz çalışır. Dosya imzalı olmadığı için Windows ilk açılışta uyarır; "Ek bilgi", sonra "Yine de çalıştır" de. Microsoft Edge WebView2 gerekir, Windows 11'de hazır gelir. Program her açılışta yeni sürüm var mı diye GitHub'a bakar ve kendini günceller.
+Windows için [school-timetable.exe](https://github.com/osmantugraseker35-lab/school-timetable/releases/latest/download/school-timetable.exe): indirip çift tıkla, kurulum istemez, internetsiz çalışır. Dosya imzalı olmadığı için Windows ilk açılışta uyarır; "Ek bilgi", sonra "Yine de çalıştır" de. Microsoft Edge WebView2 gerekir, Windows 11'de hazır gelir. Program her açılışta yeni sürüm var mı diye GitHub'a bakar ve kendini günceller.
 
 ## Kurallar
 
@@ -105,7 +105,7 @@ Sayfada Dosya > Dosya olarak indir ile inen dosya burada okul olarak verilebilir
 
 ## English
 
-Windows: [download cizelge.exe](https://github.com/osmantugraseker35-lab/cizelge/releases/latest/download/cizelge.exe). No installer, works offline, needs WebView2. The file is unsigned, so Windows warns on first run. It checks GitHub for a new version at startup and updates itself.
+Windows: [download school-timetable.exe](https://github.com/osmantugraseker35-lab/school-timetable/releases/latest/download/school-timetable.exe). No installer, works offline, needs WebView2. The file is unsigned, so Windows warns on first run. It checks GitHub for a new version at startup and updates itself.
 
 A free school timetable generator that runs in the browser. Pick the kind of school and the number of classes, let it build the timetable, then move lessons by hand. If no timetable exists it names the rules that clash. The SAT solver is written from scratch in Rust and compiled to WebAssembly; its answers are checked against OR-Tools.
 
