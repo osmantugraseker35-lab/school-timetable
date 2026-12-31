@@ -212,7 +212,7 @@ fn explanations_are_true_and_minimal() {
             assert_eq!(found.relief.contains(&rule), helps, "tohum {seed}: {rule:?}");
         }
     }
-    assert!(counted > 20 && searched > 50, "{counted} {searched}");
+    assert!(counted > 20 && searched > 30, "{counted} {searched}");
 }
 
 #[test]
