@@ -24,6 +24,21 @@ Program çıkmıyorsa hangi kuralların birbirine takıldığını ve neyi deği
 
 ![Program çıkmayınca](docs/neden.png)
 
+## Öğrenciler için
+
+Açılışta "Kendi programım"ı seç. Okul türünü ve sınıfını seçince dersler haftalık saatleriyle gelir, okulun program dosyası varsa sınıfını seçip doğrudan alırsın.
+
+![Öğrencinin haftası](docs/ogrenci.png)
+
+- Dersi seçip kutulara dokunursun ya da sürüklersin. Aynı saate iki ders yazılırsa hiçbiri oynamaz, uyarı çıkar.
+- Ders adı, rengi, saati, öğretmen, derslik ve zil saatleri elle değişir.
+- Okul dışında kurs, etüt, spor ve çalışma saatleri yazılır. İstersen boş saatlerine çalışma önerir.
+- Bugün görünümünde şimdiki ve sıradaki ders, yarın için çantaya konacaklar.
+- Telefon duvar kâğıdı ya da yatay A4 olarak PNG, yazdırma, dosyaya kaydetme.
+- Yazdıkların yalnızca cihazında durur, hiçbir yere gönderilmez.
+
+Üstteki düğmeyle açık ya da koyu tema seçilir.
+
 ## İndir
 
 Windows için [cizelge.exe](https://github.com/osmantugraseker35-lab/cizelge/releases/latest/download/cizelge.exe): indirip çift tıkla, kurulum istemez, internetsiz çalışır. Dosya imzalı olmadığı için Windows ilk açılışta uyarır; "Ek bilgi", sonra "Yine de çalıştır" de. Microsoft Edge WebView2 gerekir, Windows 11'de hazır gelir. Program her açılışta yeni sürüm var mı diye GitHub'a bakar ve kendini günceller.
@@ -92,6 +107,8 @@ Sayfada Dosya > Dosya olarak indir ile inen dosya burada okul olarak verilebilir
 Windows: [download cizelge.exe](https://github.com/osmantugraseker35-lab/cizelge/releases/latest/download/cizelge.exe). No installer, works offline, needs WebView2. The file is unsigned, so Windows warns on first run. It checks GitHub for a new version at startup and updates itself.
 
 A free school timetable generator that runs in the browser. Pick the kind of school and the number of classes, let it build the timetable, then move lessons by hand. If no timetable exists it names the rules that clash. The SAT solver is written from scratch in Rust and compiled to WebAssembly; its answers are checked against OR-Tools.
+
+Students can pick "Kendi programım" (my own timetable): choose a grade or import a class from the school's file, place lessons, add after-school hours, and export a phone wallpaper or A4 PNG. There is a light and dark theme button.
 
 ## Geliştirme
 
