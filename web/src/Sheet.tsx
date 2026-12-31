@@ -93,6 +93,7 @@ export function Sheet({ doc, side, selected, places, moved, violations, select, 
       <table
         ref={table}
         className="carsaf"
+        style={school.gunler.length * school.saat > 45 ? { minWidth: `${school.gunler.length * school.saat * 2}rem` } : undefined}
         data-secim={own ? '' : undefined}
         data-tasima={drag ? '' : undefined}
         onClick={onClick}

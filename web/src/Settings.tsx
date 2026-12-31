@@ -9,7 +9,7 @@ import { balance, branchList, fillStaff, needed, setStaff } from './share.ts';
 import { Stepper } from './Stepper.tsx';
 import type { State, Store } from './store.ts';
 import type { Bell, School } from './types.ts';
-import { clock, minutes, type Rhythm, rhythm, ring, setBell, usual } from './zil.ts';
+import { clock, minutes, type Rhythm, rhythm, ring, setBell, shiftBells, timeWarnings, usual } from './zil.ts';
 
 const DAYS = ['Pazartesi', 'Salı', 'Çarşamba', 'Perşembe', 'Cuma', 'Cumartesi', 'Pazar'];
 
@@ -285,9 +285,7 @@ export function Bells({ school, save, required }: { school: Pick<School, 'zil' |
       save={(text) => {
         const at = minutes(text);
         if (at === null) return '08:30 gibi yaz';
-        const next = setBell(zil, hour, end, at);
-        if (typeof next === 'string') return next;
-        save(next);
+        save(setBell(zil, hour, end, at));
       }}
     />
   );
@@ -302,7 +300,7 @@ export function Bells({ school, save, required }: { school: Pick<School, 'zil' |
             save={(text) => {
               const ilk = minutes(text);
               if (ilk === null) return '08:30 gibi yaz';
-              save(ring(saat, ogle, { ...now, ilk }));
+              save(shiftBells(zil, ilk));
             }}
           />
         </label>
@@ -310,6 +308,11 @@ export function Bells({ school, save, required }: { school: Pick<School, 'zil' |
         {length('teneffus', 'Teneffüs kaç dakika', 0)}
         {ogle && length('ogle', 'Öğle arası kaç dakika', 0)}
       </div>
+      {timeWarnings(zil).map((line) => (
+        <p key={line} className="hata">
+          {line}
+        </p>
+      ))}
       <ol className="zil">
         {zil.map((_, hour) => (
           <li key={hour} className={hour === ogle ? 'ogle' : undefined}>

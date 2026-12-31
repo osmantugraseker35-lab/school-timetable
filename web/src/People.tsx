@@ -425,7 +425,7 @@ export function DayCounts({ days, counts, label, change }: DayCountsProps) {
             placeholder="farklı"
             save={(text) => {
               const count = Number(text);
-              if (text === '' || !Number.isInteger(count) || count < 0 || count > 16) return '0 ile 16 arasında olmalı';
+              if (text === '' || !Number.isInteger(count) || count < 0 || count > 200) return '0 ile 200 arasında olmalı';
               change(counts.map((old, other) => (other === at ? count : (old ?? most))));
             }}
           />

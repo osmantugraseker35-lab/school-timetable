@@ -1,25 +1,57 @@
 import { type DragEvent, useState } from 'react';
 
+import { Field } from './Field.tsx';
 import { Dialog } from './Files.tsx';
 import { short } from './mufredat.ts';
-import { at, MAX_HOURS, movePlaced, place, type Placed, placedHours, setHours, setSchoolDays, unplace, WEEK } from './ogrenci.ts';
+import {
+  addRow,
+  at,
+  COLORS,
+  countOf,
+  type Lesson,
+  lunchLength,
+  MAX_HOURS,
+  movePlaced,
+  nextNo,
+  place,
+  type Placed,
+  placedHours,
+  removeLesson,
+  removeRow,
+  setDayCount,
+  setLunch,
+  setSchoolDays,
+  setTime,
+  unplace,
+  WEEK,
+} from './ogrenci.ts';
 import type { BenProps } from './Ogrenci.tsx';
-import { Bells } from './Settings.tsx';
 import { Stepper } from './Stepper.tsx';
 import { shortDays } from './Week.tsx';
-import { fitBells } from './zil.ts';
+import { clock, minutes, rhythm, ring, shiftBells } from './zil.ts';
 
 const DRAG = 'text/x-ders';
 
-/** Ders kutulara dokunarak ya da sürüklenerek yerleşir. Dolu kutuya konan ikinci ders ilkini yerinden oynatmaz. */
+type Open = { kind: 'kutu'; gun: string; saat: number } | { kind: 'ders'; no: number } | { kind: 'saat'; saat: number } | { kind: 'gun'; gun: string } | { kind: 'ogle' };
+
+const sure = (question: string, count: number) => count === 0 || confirm(`${question} İçindeki ${count} ders de silinir. “Geri al” ile döner.`);
+
+/** Haftanın tablosu. Ders, saat, gün ve öğle arası durduğu yerden değişir; hiçbir hedef ders koymayı engellemez. */
 export function BenHafta({ student, edit }: BenProps) {
   const [picked, setPicked] = useState<number | null>(null);
-  const [cell, setCell] = useState<{ gun: string; saat: number } | null>(null);
+  const [open, setOpen] = useState<Open | null>(null);
   const lessons = new Map(student.dersler.map((lesson) => [lesson.no, lesson]));
   const selected = picked === null ? undefined : lessons.get(picked);
+  const close = () => setOpen(null);
 
+  const setLesson = (no: number, change: Partial<Lesson>) => edit((old) => ({ ...old, dersler: old.dersler.map((lesson) => (lesson.no === no ? { ...lesson, ...change } : lesson)) }));
+  const addLesson = () => {
+    const no = nextNo(student.dersler);
+    edit((old) => ({ ...old, dersler: [...old.dersler, { no, ad: `Yeni ders ${no}`, renk: (no - 1) % COLORS.length, saat: 2 }] }));
+    setOpen({ kind: 'ders', no });
+  };
   const tap = (gun: string, saat: number) => {
-    if (!selected) return setCell({ gun, saat });
+    if (!selected) return setOpen({ kind: 'kutu', gun, saat });
     const item = { gun, saat, ders: selected.no };
     edit((old) => (at(old, gun, saat).some((other) => other.ders === selected.no) ? unplace(old, item) : place(old, item)));
   };
@@ -35,37 +67,49 @@ export function BenHafta({ student, edit }: BenProps) {
     edit((old) => (from.gun ? movePlaced(old, from, gun, saat) : place(old, { gun, saat, ders: from.ders })));
   };
 
+  const now = rhythm(student.zil, student.ogle || undefined);
+  const lunch = student.ogle > 0 && student.ogle < student.zil.length;
+  const whole = (label: string, value: string, apply: (text: string) => string | void) => (
+    <label>
+      {label}
+      <Field size={5} value={value} save={apply} />
+    </label>
+  );
+  const length = (key: 'ders' | 'teneffus', label: string, least: number) =>
+    whole(label, String(now[key]), (text) => {
+      const value = Number(text);
+      if (!Number.isInteger(value) || value < least || value > 720) return `${least} ile 720 arasında olmalı`;
+      edit((old) => ({ ...old, zil: ring(old.zil.length, old.ogle || undefined, { ...now, [key]: value }) }));
+    });
+
   return (
     <>
       <p role="status" className="yonerge">
-        {selected
-          ? `${selected.ad} seçili. Koyacağın kutulara dokun, dolu kutuya tekrar dokunursan silinir.`
-          : student.dersler.length > 0
-            ? 'Aşağıdan bir ders seç, sonra kutulara dokun.'
-            : 'Önce “Derslerim” bölümünden ders ekle.'}
+        {selected ? `${selected.ad} seçili. Koyacağın kutulara dokun, dolu kutuya tekrar dokunursan silinir.` : 'Ders seçip kutulara dokun. Gün adına, saate ve kutuya dokunarak değiştirirsin.'}
       </p>
       <ul className="palet" aria-label="Derslerim">
-        {student.dersler.map((lesson) => {
-          const count = placedHours(student, lesson.no);
-          return (
-            <li key={lesson.no}>
-              <button
-                type="button"
-                draggable
-                data-renk={lesson.renk}
-                aria-pressed={picked === lesson.no}
-                onDragStart={(event) => drag(event, { ders: lesson.no })}
-                onClick={() => setPicked(picked === lesson.no ? null : lesson.no)}
-              >
-                <b>{lesson.ad}</b>
-                <span className={count > lesson.saat ? 'hata' : undefined}>
-                  {count}/{lesson.saat}
-                  <span className="gizli"> saat yerleşti</span>
-                </span>
+        {student.dersler.map((lesson) => (
+          <li key={lesson.no} className="cip" data-renk={lesson.renk}>
+            <button type="button" draggable aria-pressed={picked === lesson.no} onDragStart={(event) => drag(event, { ders: lesson.no })} onClick={() => setPicked(picked === lesson.no ? null : lesson.no)}>
+              {lesson.ad}
+            </button>
+            <div>
+              <span>
+                {placedHours(student, lesson.no)}
+                <span className="gizli"> saat yerleşti, haftalık</span>/
+              </span>
+              <Stepper label={`${lesson.ad}: haftada saat`} value={lesson.saat} max={999} change={(saat) => setLesson(lesson.no, { saat })} />
+              <button type="button" aria-label={`${lesson.ad}: adı, rengi, sil`} onClick={() => setOpen({ kind: 'ders', no: lesson.no })}>
+                ✎
               </button>
-            </li>
-          );
-        })}
+            </div>
+          </li>
+        ))}
+        <li>
+          <button type="button" onClick={addLesson}>
+            Ders ekle
+          </button>
+        </li>
       </ul>
       {selected && (
         <p className="secim-bitir">
@@ -82,140 +126,335 @@ export function BenHafta({ student, edit }: BenProps) {
               <td />
               {student.gunler.map((gun) => (
                 <th key={gun} scope="col">
-                  <span className="uzun">{gun}</span>
-                  <abbr className="kisa" title={gun}>
-                    {shortDays[gun] ?? gun.slice(0, 3)}
-                  </abbr>
+                  <button type="button" aria-label={`${gun}: ${countOf(student, gun)} ders, değiştir`} onClick={() => setOpen({ kind: 'gun', gun })}>
+                    <span className="uzun">{gun}</span>
+                    <span className="kisa">{shortDays[gun] ?? gun.slice(0, 3)}</span>
+                    <small>{countOf(student, gun)} ders</small>
+                  </button>
                 </th>
               ))}
             </tr>
           </thead>
           <tbody>
-            {student.zil.map(([bas, bit], saat) => (
-              <tr key={saat} className={saat === student.ogle && saat > 0 ? 'ogle' : undefined}>
+            {student.zil.flatMap(([bas, bit], saat) => [
+              lunch && saat === student.ogle && (
+                <tr key="ogle" className="ara">
+                  <td colSpan={student.gunler.length + 1}>
+                    <button type="button" onClick={() => setOpen({ kind: 'ogle' })}>
+                      Öğle arası {student.zil[saat - 1]![1]}-{bas}
+                    </button>
+                  </td>
+                </tr>
+              ),
+              <tr key={saat}>
                 <th scope="row">
-                  {saat + 1}
-                  <time title={`${bas}-${bit}`}>{bas}</time>
+                  <button type="button" aria-label={`${saat + 1}. ders ${bas}-${bit}, saatini değiştir`} onClick={() => setOpen({ kind: 'saat', saat })}>
+                    {saat + 1}
+                    <time>{bas}</time>
+                  </button>
                 </th>
                 {student.gunler.map((gun) => {
-                  const here = at(student, gun, saat).flatMap((item) => lessons.get(item.ders) ?? []);
-                  const names = here.map((lesson) => lesson.ad).join(' ve ');
+                  if (saat >= countOf(student, gun)) return <td key={gun} data-kapali />;
+                  const here = at(student, gun, saat).flatMap((item) => (lessons.has(item.ders) ? { item, lesson: lessons.get(item.ders)! } : []));
+                  const names = here.map(({ lesson }) => lesson.ad).join(' ve ');
+                  const room = here.length === 1 ? here[0]!.item.derslik || here[0]!.lesson.derslik : '';
                   return (
                     <td key={gun}>
                       <button
                         type="button"
                         aria-label={`${gun} ${saat + 1}. ders: ${names || 'boş'}`}
-                        data-renk={here[0]?.renk}
+                        data-renk={here[0]?.lesson.renk}
                         data-bozuk={here.length > 1 ? true : undefined}
                         draggable={here.length === 1}
-                        onDragStart={(event) => drag(event, { gun, saat, ders: here[0]!.no })}
+                        onDragStart={(event) => drag(event, here[0]!.item)}
                         onDragOver={(event) => event.dataTransfer.types.includes(DRAG) && event.preventDefault()}
                         onDrop={(event) => drop(event, gun, saat)}
                         onClick={() => tap(gun, saat)}
                       >
-                        {here.map((lesson) => (
+                        {here.map(({ lesson }) => (
                           <b key={lesson.no}>
                             <span className="uzun">{lesson.ad}</span>
                             <span className="kisa">{short(lesson.ad)}</span>
                           </b>
                         ))}
-                        {here.length === 1 && here[0]!.derslik && <span>{here[0]!.derslik}</span>}
+                        {room && <span>{room}</span>}
                       </button>
                     </td>
                   );
                 })}
-              </tr>
-            ))}
+              </tr>,
+            ])}
           </tbody>
         </table>
       </div>
 
-      <details className="bolum">
-        <summary>Günün saatlerini değiştir</summary>
-        <div className="satir">
-          <span>Günde ders sayısı</span>
-          <Stepper
-            label="Günde ders sayısı"
-            value={student.zil.length}
-            min={1}
-            max={MAX_HOURS}
-            change={(saat) =>
-              edit((old) => {
-                const ogle = old.ogle < saat ? old.ogle : 0;
-                return setHours(old, saat, fitBells(old.zil, ogle, saat, ogle), ogle);
-              })
-            }
-          />
-          <label>
-            Öğle arası{' '}
-            <select
-              value={student.ogle}
-              onChange={(event) => {
-                const ogle = Number(event.target.value);
-                edit((old) => ({ ...old, ogle, zil: fitBells(old.zil, old.ogle, old.zil.length, ogle) }));
-              }}
-            >
-              <option value={0}>Yok</option>
-              {student.zil.slice(1).map((_, hour) => (
-                <option key={hour} value={hour + 1}>
-                  {hour + 1}. dersten sonra
-                </option>
-              ))}
-            </select>
-          </label>
-          <label className="kutu">
-            <input
-              type="checkbox"
-              checked={student.gunler.includes('Cumartesi')}
-              onChange={(event) => {
-                const on = event.target.checked;
-                edit((old) => setSchoolDays(old, on ? [...old.gunler, WEEK[5]!] : old.gunler.filter((gun) => gun !== 'Cumartesi')));
+      <div className="hafta-alt">
+        <button type="button" disabled={student.zil.length >= MAX_HOURS} onClick={() => edit(addRow)}>
+          Ders saati ekle
+        </button>
+        {[...WEEK.slice(5), ...WEEK.slice(0, 5)]
+          .filter((gun) => !student.gunler.includes(gun))
+          .map((gun) => (
+            <button key={gun} type="button" onClick={() => edit((old) => setSchoolDays(old, [...old.gunler, gun]))}>
+              {gun} ekle
+            </button>
+          ))}
+        {!lunch && student.zil.length > 1 && (
+          <button type="button" onClick={() => edit((old) => setLunch(old, Math.ceil(old.zil.length / 2), 45))}>
+            Öğle arası ekle
+          </button>
+        )}
+        {whole('İlk ders', clock(now.ilk), (text) => {
+          const ilk = minutes(text);
+          if (ilk === null) return '19:00 gibi yaz';
+          edit((old) => ({ ...old, zil: shiftBells(old.zil, ilk) }));
+        })}
+        {length('ders', 'Ders kaç dakika', 1)}
+        {length('teneffus', 'Teneffüs kaç dakika', 0)}
+      </div>
+
+      {open?.kind === 'kutu' && <CellDialog student={student} edit={edit} gun={open.gun} saat={open.saat} close={close} />}
+      {open?.kind === 'saat' && <TimeDialog student={student} edit={edit} saat={open.saat} close={close} />}
+      {open?.kind === 'ogle' && <LunchDialog student={student} edit={edit} close={close} />}
+      {open?.kind === 'gun' && (
+        <Dialog title={open.gun} close={close}>
+          <div className="satir">
+            <span>Ders sayısı</span>
+            <Stepper
+              label={`${open.gun}: ders sayısı`}
+              value={countOf(student, open.gun)}
+              min={1}
+              max={MAX_HOURS}
+              change={(count) => {
+                if (sure(`${open.gun} ${count} derse insin mi?`, student.yerler.filter((item) => item.gun === open.gun && item.saat >= count).length)) edit((old) => setDayCount(old, open.gun, count));
               }}
             />
-            Cumartesi de okul var
-          </label>
-        </div>
-        <Bells required school={{ zil: student.zil, saat: student.zil.length, ogle: student.ogle || undefined }} save={(zil) => zil && edit((old) => ({ ...old, zil }))} />
-      </details>
-
-      {cell && (
-        <Dialog title={`${cell.gun}, ${cell.saat + 1}. ders`} close={() => setCell(null)}>
-          <ul className="kayit-listesi">
-            {at(student, cell.gun, cell.saat).map((item) => (
-              <li key={item.ders}>
-                <b>{lessons.get(item.ders)?.ad}</b>
-                <button type="button" onClick={() => edit((old) => unplace(old, item))}>
-                  Kaldır
-                </button>
-              </li>
-            ))}
-          </ul>
-          <p>{at(student, cell.gun, cell.saat).length > 0 ? 'Bir ders daha ekle:' : 'Hangi ders?'}</p>
-          <div className="dugmeler">
-            {student.dersler
-              .filter((lesson) => !at(student, cell.gun, cell.saat).some((item) => item.ders === lesson.no))
-              .map((lesson) => (
-                <button
-                  key={lesson.no}
-                  type="button"
-                  className="renkli"
-                  data-renk={lesson.renk}
-                  onClick={() => {
-                    edit((old) => place(old, { ...cell, ders: lesson.no }));
-                    setCell(null);
-                  }}
-                >
-                  {lesson.ad}
-                </button>
-              ))}
           </div>
           <div className="dugmeler">
-            <button type="button" onClick={() => setCell(null)}>
-              Kapat
+            <button type="button" className="ana" onClick={close}>
+              Tamam
+            </button>
+            {student.gunler.length > 1 && (
+              <button
+                type="button"
+                onClick={() => {
+                  if (!sure(`${open.gun} kaldırılsın mı?`, student.yerler.filter((item) => item.gun === open.gun).length)) return;
+                  edit((old) => setSchoolDays(old, old.gunler.filter((gun) => gun !== open.gun)));
+                  close();
+                }}
+              >
+                Bu günü kaldır
+              </button>
+            )}
+          </div>
+        </Dialog>
+      )}
+      {open?.kind === 'ders' && lessons.has(open.no) && (
+        <Dialog title="Ders" close={close}>
+          <div className="saat-duzeni">
+            <label>
+              Adı{' '}
+              <Field
+                value={lessons.get(open.no)!.ad}
+                maxLength={60}
+                save={(ad) => {
+                  if (!ad) return 'Dersin adını yaz';
+                  setLesson(open.no, { ad });
+                }}
+              />
+            </label>
+            <label>
+              Renk{' '}
+              <select value={lessons.get(open.no)!.renk} onChange={(event) => setLesson(open.no, { renk: Number(event.target.value) })}>
+                {COLORS.map((name, color) => (
+                  <option key={name} value={color}>
+                    {name}
+                  </option>
+                ))}
+              </select>
+            </label>
+          </div>
+          <div className="dugmeler">
+            <button type="button" className="ana" onClick={close}>
+              Tamam
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                edit((old) => removeLesson(old, open.no));
+                close();
+              }}
+            >
+              Dersi sil
             </button>
           </div>
         </Dialog>
       )}
     </>
+  );
+}
+
+function CellDialog({ student, edit, gun, saat, close }: BenProps & { gun: string; saat: number; close: () => void }) {
+  const here = at(student, gun, saat);
+  const rest = student.dersler.filter((lesson) => !here.some((item) => item.ders === lesson.no));
+  const change = (item: Placed, part: Partial<Placed>) =>
+    edit((old) => ({ ...old, yerler: old.yerler.map((other) => (other.gun === gun && other.saat === saat && other.ders === item.ders ? { ...other, ...part } : other)) }));
+  const text = (item: Placed, key: 'ogretmen' | 'derslik' | 'not', label: string, usual?: string) => (
+    <label>
+      {label} <Field value={item[key] ?? ''} placeholder={usual} maxLength={80} save={(value) => change(item, { [key]: value })} />
+    </label>
+  );
+  return (
+    <Dialog title={`${gun}, ${saat + 1}. ders`} close={close}>
+      {here.map((item) => {
+        const lesson = student.dersler.find((other) => other.no === item.ders);
+        return (
+          <div key={item.ders} className="saat-duzeni">
+            <label>
+              Ders{' '}
+              <select value={item.ders} onChange={(event) => change(item, { ders: Number(event.target.value) })}>
+                {[lesson, ...rest].map(
+                  (other) =>
+                    other && (
+                      <option key={other.no} value={other.no}>
+                        {other.ad}
+                      </option>
+                    ),
+                )}
+              </select>
+            </label>
+            {text(item, 'ogretmen', 'Öğretmen', lesson?.ogretmen)}
+            {text(item, 'derslik', 'Derslik', lesson?.derslik)}
+            {text(item, 'not', 'Not')}
+            <div className="dugmeler">
+              {saat + 1 < countOf(student, gun) && !at(student, gun, saat + 1).some((other) => other.ders === item.ders) && (
+                <button type="button" onClick={() => edit((old) => place(old, { ...item, saat: saat + 1 }))}>
+                  Alttaki saate de koy
+                </button>
+              )}
+              <button type="button" onClick={() => edit((old) => unplace(old, item))}>
+                Boşalt
+              </button>
+            </div>
+          </div>
+        );
+      })}
+      {rest.length > 0 && <p>{here.length > 0 ? 'Bir ders daha ekle:' : 'Hangi ders?'}</p>}
+      <div className="dugmeler">
+        {rest.map((lesson) => (
+          <button key={lesson.no} type="button" className="renkli" data-renk={lesson.renk} onClick={() => edit((old) => place(old, { gun, saat, ders: lesson.no }))}>
+            {lesson.ad}
+          </button>
+        ))}
+      </div>
+      <div className="dugmeler">
+        <button type="button" className="ana" onClick={close}>
+          Tamam
+        </button>
+      </div>
+    </Dialog>
+  );
+}
+
+function TimeDialog({ student, edit, saat, close }: BenProps & { saat: number; close: () => void }) {
+  const [bas, setBas] = useState(() => student.zil[saat]![0]);
+  const [bit, setBit] = useState(() => student.zil[saat]![1]);
+  const [shift, setShift] = useState(true);
+  const [error, setError] = useState('');
+  return (
+    <Dialog title={`${saat + 1}. dersin saati`} close={close}>
+      <form
+        className="saat-duzeni"
+        onSubmit={(event) => {
+          event.preventDefault();
+          const [from, to] = [minutes(bas), minutes(bit)];
+          if (from === null || to === null) return setError('Saati 19:00 gibi yaz.');
+          edit((old) => ({ ...old, zil: setTime(old.zil, saat, from, to, shift) }));
+          close();
+        }}
+      >
+        <label>
+          Başlangıç <input size={6} inputMode="numeric" value={bas} onChange={(event) => setBas(event.target.value)} />
+        </label>
+        <label>
+          Bitiş <input size={6} inputMode="numeric" value={bit} onChange={(event) => setBit(event.target.value)} />
+        </label>
+        <label className="kutu">
+          <input type="checkbox" checked={shift} onChange={(event) => setShift(event.target.checked)} />
+          Sonraki dersleri kaydır
+        </label>
+        {error && (
+          <p className="hata" role="alert">
+            {error}
+          </p>
+        )}
+        <div className="dugmeler">
+          <button type="submit" className="ana">
+            Kaydet
+          </button>
+          {student.zil.length > 1 && (
+            <button
+              type="button"
+              onClick={() => {
+                if (!sure(`${saat + 1}. ders saati silinsin mi?`, student.yerler.filter((item) => item.saat === saat).length)) return;
+                edit((old) => removeRow(old, saat));
+                close();
+              }}
+            >
+              Bu satırı sil
+            </button>
+          )}
+          <button type="button" onClick={close}>
+            Vazgeç
+          </button>
+        </div>
+      </form>
+    </Dialog>
+  );
+}
+
+function LunchDialog({ student, edit, close }: BenProps & { close: () => void }) {
+  return (
+    <Dialog title="Öğle arası" close={close}>
+      <div className="saat-duzeni">
+        <label>
+          Yeri{' '}
+          <select value={student.ogle} onChange={(event) => edit((old) => setLunch(old, Number(event.target.value), lunchLength(old)))}>
+            {student.zil.slice(1).map((_, hour) => (
+              <option key={hour} value={hour + 1}>
+                {hour + 1}. dersten sonra
+              </option>
+            ))}
+          </select>
+        </label>
+        <label>
+          Kaç dakika{' '}
+          <Field
+            size={5}
+            inputMode="numeric"
+            value={String(lunchLength(student))}
+            save={(text) => {
+              const value = Number(text);
+              if (!Number.isInteger(value) || value < 0 || value > 720) return '0 ile 720 arasında olmalı';
+              edit((old) => setLunch(old, old.ogle, value));
+            }}
+          />
+        </label>
+      </div>
+      <div className="dugmeler">
+        <button type="button" className="ana" onClick={close}>
+          Tamam
+        </button>
+        <button
+          type="button"
+          onClick={() => {
+            edit((old) => setLunch(old, 0, 0));
+            close();
+          }}
+        >
+          Öğle arasını kaldır
+        </button>
+      </div>
+    </Dialog>
   );
 }

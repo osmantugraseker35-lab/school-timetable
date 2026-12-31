@@ -139,17 +139,19 @@ const [WIDTH, DPI] = [1654, 200];
 const EDGE = 110;
 
 export function draw(paper: Paper): Picture {
-  const wide = WIDTH - 2 * EDGE;
+  // Ders saati çoksa kâğıt yana doğru büyür.
+  const width = Math.max(WIDTH, 2 * EDGE + 190 + paper.saatler.length * 96);
+  const wide = width - 2 * EDGE;
   const [tableTop, headHeight, rowHeight, listRow] = [400, 92, 108, 46];
   const tableHeight = headHeight + rowHeight * paper.gunler.length;
   const listTop = tableTop + tableHeight + 90;
-  const picture = new Picture(WIDTH, listTop + listRow * (paper.dersler.length + 1) + EDGE);
+  const picture = new Picture(width, listTop + listRow * (paper.dersler.length + 1) + EDGE);
 
-  if (paper.okul) picture.text(paper.okul, WIDTH / 2, 150, 38, { weight: 'kalin', align: 'orta', room: wide });
+  if (paper.okul) picture.text(paper.okul, width / 2, 150, 38, { weight: 'kalin', align: 'orta', room: wide });
   picture.text('Haftalık ders programı', EDGE, 250, 28);
   picture.text(`${paper.kim}:`, EDGE, 325, 28);
   picture.text(paper.ad, EDGE + widthOf(`${paper.kim}:  `, 28, 'normal'), 325, 46, { weight: 'kalin', room: 680 });
-  const right = WIDTH - EDGE;
+  const right = width - EDGE;
   picture.text(paper.tarih, right, 210, 26, { align: 'sag' });
   if (paper.mudur) {
     picture.text(paper.mudur, right, 320, 26, { align: 'sag', room: 420 });

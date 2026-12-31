@@ -18,7 +18,7 @@ export function BenDisi({ student, edit }: BenProps) {
       <section>
         <h2>Okuldan sonra ve hafta sonu</h2>
         <p className="soluk">Kurs, etüt, ders çalışma, spor, serbest zaman. Değiştirmek için üstüne dokun.</p>
-        <ul className="gunluk">
+        <ul className="disi-hafta">
           {WEEK.map((gun) => {
             const school = schoolSpan(student, gun);
             return (
@@ -71,8 +71,7 @@ function ExtraDialog({ student, edit, first, close }: BenProps & { first: Draft;
           event.preventDefault();
           const [bas, bit] = [minutes(draft.bas), minutes(draft.bit)];
           if (bas === null || bit === null) return setError('Saati 17:00 gibi yaz.');
-          if (bit <= bas) return setError('Bitiş başlangıçtan sonra olmalı.');
-          const next: Extra = { no: draft.no ?? nextNo(student.disi), gun: draft.gun, tur: draft.tur, ad: draft.ad.trim(), bas, bit };
+          const next: Extra = { no: draft.no ?? nextNo(student.disi), gun: draft.gun, tur: draft.tur, ad: draft.ad.trim(), bas, bit: bit < bas ? bit + 1440 : bit };
           edit((old) => ({ ...old, disi: draft.no === undefined ? [...old.disi, next] : old.disi.map((extra) => (extra.no === next.no ? next : extra)) }));
           close();
         }}

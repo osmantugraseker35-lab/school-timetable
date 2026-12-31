@@ -142,7 +142,7 @@ export function Ogrenci({ store, shelf, school, mode, setMode }: { store: Studen
         <div role="status">
           {lines.length > 0 && (
             <div className="uyari">
-              <p>Aynı saate iki şey yazılmış. Hiçbiri yerinden oynatılmadı.</p>
+              <p>Bir bak. Hiçbir şey kendiliğinden değiştirilmedi.</p>
               <ul>
                 {lines.map((line) => (
                   <li key={line}>{line}</li>

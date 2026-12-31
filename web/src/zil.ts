@@ -18,6 +18,33 @@ export function minutes(text: string): number | null {
 
 export const clock = (total: number) => `${String(Math.floor(total / 60) % 24).padStart(2, '0')}:${String(total % 60).padStart(2, '0')}`;
 
+const DAY = 1440;
+
+/** Bir saatten ötekine dakika. İkincisi küçükse ertesi gündür. */
+export const span = (from: number, to: number) => (((to - from) % DAY) + DAY) % DAY;
+
+/** Yarım günden uzun görünen bir aralık neredeyse hep yanlış yazılmıştır. */
+const HALF = DAY / 2;
+
+/** Saatlerde göze çarpan tuhaflıklar. Uyarılır, hiçbiri engellenmez. */
+export function timeWarnings(bells: Bell[]): string[] {
+  return bells.flatMap(([from, to], hour) => {
+    const [bas, bit] = [minutes(from), minutes(to)];
+    if (bas === null || bit === null) return [];
+    const lines = span(bas, bit) > HALF ? [`${hour + 1}. ders ${from} saatinde başlayıp ${to} saatinde bitiyor.`] : [];
+    const before = minutes(bells[hour - 1]?.[1] ?? '');
+    if (before !== null && span(before, bas) > HALF) lines.push(`${hour + 1}. ders, ${hour}. ders bitmeden başlıyor.`);
+    return lines;
+  });
+}
+
+/** İlk dersin başlangıcı değişince bütün satırlar aynı kadar kayar. */
+export function shiftBells(bells: Bell[], ilk: number): Bell[] {
+  const by = ilk - (minutes(bells[0]?.[0] ?? '') ?? ilk);
+  const move = (time: string) => clock((minutes(time)! + by + DAY) % DAY);
+  return bells.map(([from, to]): Bell => [move(from), move(to)]);
+}
+
 export function ring(saat: number, ogle: number | undefined, { ilk, ders, teneffus, ogle: lunch }: Rhythm): Bell[] {
   let at = ilk;
   return Array.from({ length: saat }, (_, hour): Bell => {
@@ -33,12 +60,12 @@ export function rhythm(bells: Bell[], ogle: number | undefined): Rhythm {
   const at = (hour: number, end: 0 | 1) => minutes(bells[hour]?.[end] ?? '');
   const between = (hour: number) => {
     const [before, after] = [at(hour - 1, 1), at(hour, 0)];
-    return before === null || after === null ? null : after - before;
+    return before === null || after === null || span(before, after) > HALF ? null : span(before, after);
   };
   const [start, end] = [at(0, 0), at(0, 1)];
   return {
     ilk: start ?? usual.ilk,
-    ders: start !== null && end !== null ? end - start : usual.ders,
+    ders: start !== null && end !== null ? span(start, end) : usual.ders,
     teneffus: between(ogle === 1 ? 2 : 1) ?? usual.teneffus,
     ogle: (ogle && between(ogle)) || usual.ogle,
   };
@@ -57,12 +84,13 @@ export function fitBells(bells: Bell[], before: number | undefined, saat: number
 }
 
 /** Bir dersin başlangıcını ya da bitişini değiştirir. Uzayan ders sonrakine taşarsa sonrakiler o kadar ileri kayar. */
-export function setBell(bells: Bell[], hour: number, end: 0 | 1, value: number): Bell[] | string {
-  const times = bells.map((bell) => bell.map((time) => minutes(time)!) as [number, number]);
-  times[hour]![end] = value;
-  const [start, stop] = times[hour]!;
-  if (start >= stop) return 'Bitiş başlangıçtan sonra olmalı';
-  if (hour > 0 && start < times[hour - 1]![1]) return `${hour}. ders ${bells[hour - 1]![1]} saatinde bitiyor`;
-  const push = hour + 1 < times.length ? Math.max(0, stop - times[hour + 1]![0]) : 0;
-  return times.map(([from, to], at): Bell => (at > hour ? [clock(from + push), clock(to + push)] : [clock(from), clock(to)]));
+export function setBell(bells: Bell[], hour: number, end: 0 | 1, value: number): Bell[] {
+  const next = bells.with(hour, bells[hour]!.with(end, clock(value)) as Bell);
+  const [start, stop] = next[hour]!.map((time) => minutes(time)!);
+  const after = minutes(next[hour + 1]?.[0] ?? '');
+  const length = span(start!, stop!);
+  if (after === null || length > HALF) return next;
+  const gap = span(start!, after);
+  const push = gap < length && gap <= HALF ? length - gap : 0;
+  return push === 0 ? next : next.map(([from, to], at): Bell => (at > hour ? [clock((minutes(from)! + push) % DAY), clock((minutes(to)! + push) % DAY)] : [from, to]));
 }

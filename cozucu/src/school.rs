@@ -240,8 +240,8 @@ impl Course {
 impl School {
     pub fn new(file: &SchoolFile) -> Result<School, String> {
         let slots = file.days.len() * file.hours;
-        if slots == 0 || file.days.len() > 7 || file.hours > 16 {
-            return Err("Haftada 1-7 gün, günde 1-16 ders olabilir.".into());
+        if slots == 0 || file.days.len() > 7 || file.hours > 200 {
+            return Err("Haftada 1-7 gün, günde 1-200 ders olabilir.".into());
         }
         if file.lunch.is_some_and(|lunch| lunch == 0 || lunch >= file.hours) {
             return Err("Öğle arası günün ortasında bir yerde olmalı.".into());

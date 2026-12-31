@@ -13,7 +13,7 @@ Dolu bir saate ders koyunca ötekiler yerinden oynamaz, kimin kiminle çakışt�
 <img src="docs/sinif.png" width="420" alt="Bir sınıfın indirilen programı">
 
 - İlkokul, ortaokul, imam hatip ortaokulu, Anadolu, fen, sosyal bilimler, imam hatip, meslek, spor ve güzel sanatlar liseleri için hazır ders saatleri. Hepsi değiştirilebilir, Excel listesi de yapıştırılabilir.
-- Zil saatleri, gün gün ders sayısı, ortak derslikler.
+- Zil saatleri, gün gün ders sayısı, ortak derslikler. Akşam okulu için saatler gece yarısını geçebilir.
 - Öğretmenin gelemediği ve istemediği saatler, boş günü, haftalık sınırı. Fazla saatler aynı branştakilere dağıtılır ya da elle devredilir.
 - Bir ders için "sabah", "öğleden sonra", "haftanın ilk ve son günü" ya da elle işaretlenen saatler.
 - Tek bir sınıfın, öğretmenin ya da dersliğin programı PNG olarak iner veya yazdırılır. Birkaçı seçilirse zip olur.
@@ -31,7 +31,8 @@ Açılışta "Kendi programım"ı seç. Okul türünü ve sınıfını seçince 
 ![Öğrencinin haftası](docs/ogrenci.png)
 
 - Dersi seçip kutulara dokunursun ya da sürüklersin. Aynı saate iki ders yazılırsa hiçbiri oynamaz, uyarı çıkar.
-- Ders adı, rengi, saati, öğretmen, derslik ve zil saatleri elle değişir.
+- Ders, renk, haftalık saat, günlük ders sayısı, cumartesi ve pazar, zil saatleri, öğle arası tablonun üstünde değişir. İlk dersi 19:00 yazarsan hepsi kayar.
+- Bir kutuya o saate özel öğretmen, derslik ve not yazılır.
 - Okul dışında kurs, etüt, spor ve çalışma saatleri yazılır. İstersen boş saatlerine çalışma önerir.
 - Bugün görünümünde şimdiki ve sıradaki ders, yarın için çantaya konacaklar.
 - Telefon duvar kâğıdı ya da yatay A4 olarak PNG, yazdırma, dosyaya kaydetme.

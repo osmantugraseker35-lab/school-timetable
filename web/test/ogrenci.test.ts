@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 
 import { readDoc } from '../src/edit.ts';
-import { at, bag, clashes, emptyStudent, fromSchool, hoursPerDay, movePlaced, nowAndNext, dayOf, place, placedHours, readStudent, removeLesson, schoolSpan, setGrade, setHours, suggest, today, usualPlan, type Student, WEEK } from '../src/ogrenci.ts';
+import { at, bag, clashes, emptyStudent, fromSchool, hoursPerDay, movePlaced, nowAndNext, dayOf, place, placedHours, readStudent, removeLesson, schoolSpan, setGrade, addRow, countOf, removeRow, setDayCount, setLunch, setSchoolDays, setTime, suggest, today, usualPlan, type Student, WEEK } from '../src/ogrenci.ts';
 import { KINDS } from '../src/mufredat.ts';
 import { StudentStore } from '../src/ogrenciKayit.ts';
 
@@ -69,9 +69,42 @@ test('önerilen çalışma dolu yere yazılmaz ve günlük sınırı aşmaz', ()
   assert.deepEqual(suggest(next, { ...plan, dersler: [] }).disi, student.disi);
 });
 
-test('ders silinince yerleri, ders sayısı azalınca fazla saatler gider', () => {
+test('ders silinince yerleri, satır silinince o saatteki dersler gider', () => {
   assert.equal(removeLesson(filled, 1).yerler.length, 0);
-  assert.equal(setHours(filled, 6, filled.zil.slice(0, 6), 4).yerler.length, 30);
+  const next = removeRow(filled, 2);
+  assert.equal(next.yerler.length, 35);
+  assert.equal(next.zil.length, 7);
+  assert.equal(next.ogle, 3);
+  assert.deepEqual(next.zil[2], filled.zil[3]);
+});
+
+test('günlük sayı gün gün değişir, sınırsız uzar, hafta sonu eklenir', () => {
+  const short = setDayCount(filled, 'Cuma', 6);
+  assert.equal(countOf(short, 'Cuma'), 6);
+  assert.equal(countOf(short, 'Salı'), 8);
+  assert.equal(short.yerler.length, 38);
+  const long = setDayCount(short, 'Salı', 25);
+  assert.equal(long.zil.length, 25);
+  assert.deepEqual([countOf(long, 'Salı'), countOf(long, 'Cuma'), countOf(long, 'Pazartesi')], [25, 6, 8]);
+  assert.equal(addRow(long).zil.length, 26);
+  assert.equal(countOf(addRow(short), 'Cuma'), 6);
+  assert.equal(countOf(addRow(short), 'Salı'), 9);
+  assert.deepEqual(setSchoolDays(base, ['Pazar', ...base.gunler, 'Cumartesi']).gunler, WEEK);
+});
+
+test('tek satırın saati ve öğle arası yerinde değişir', () => {
+  assert.deepEqual(setTime(base.zil, 1, 560, 620, true).slice(1, 3), [['09:20', '10:20'], ['10:30', '11:10']]);
+  assert.deepEqual(setTime(base.zil, 1, 560, 620, false)[2], base.zil[2]);
+  assert.deepEqual(setTime(base.zil, 0, 1430, 30, false)[0], ['23:50', '00:30']);
+  const moved = setLunch(base, 5, 30);
+  assert.deepEqual([moved.zil[4], moved.zil[5]], [['11:50', '12:30'], ['13:00', '13:40']]);
+  assert.equal(setLunch(base, 0, 30).zil[4]![0], '11:50');
+});
+
+test('eski kayıtta olmayan alanlar boş gelir, hedefi aşan ders konabilir', () => {
+  const { gunSaat: _, ...old } = filled;
+  assert.deepEqual(readStudent(JSON.stringify(old))!.gunSaat, {});
+  assert.ok(placedHours(filled, 1) > filled.dersler[0]!.saat);
 });
 
 test('okulun programından sınıfın dersleri, yerleri ve saatleri gelir', () => {

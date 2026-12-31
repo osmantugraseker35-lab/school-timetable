@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { fitBells, minutes, rhythm, ring, setBell, usual } from '../src/zil.ts';
+import { fitBells, minutes, rhythm, ring, setBell, shiftBells, timeWarnings, usual } from '../src/zil.ts';
 
 test('saat okuma', () => {
   assert.deepEqual(['8:30', '08.30', '0830', '24:00', '8:75', 'sabah', ''].map(minutes), [510, 510, 510, null, null, null, null]);
@@ -33,7 +33,18 @@ test('uzayan ders sonrakileri ancak taştığı kadar iter', () => {
   const bells = ring(3, undefined, usual);
   assert.deepEqual(setBell(bells, 0, 1, 555), bells.with(0, ['08:30', '09:15']));
   assert.deepEqual(setBell(bells, 0, 1, 570), [['08:30', '09:30'], ['09:30', '10:10'], ['10:20', '11:00']]);
-  assert.match(setBell(bells, 1, 0, 545) as string, /1. ders 09:10/);
-  assert.match(setBell(bells, 1, 0, 600) as string, /Bitiş/);
+  assert.deepEqual(setBell(bells, 1, 0, 545)[1], ['09:05', '10:00']);
+  assert.match(timeWarnings(setBell(bells, 1, 0, 545))[0]!, /bitmeden/);
+  assert.match(timeWarnings(setBell(bells, 1, 0, 601))[0]!, /2. ders 10:01/);
   assert.deepEqual(setBell(bells, 2, 1, 660), bells.with(2, ['10:10', '11:00']));
+});
+
+test('akşam okulu gece yarısını geçer, ilk ders değişince hepsi kayar', () => {
+  const bells = ring(25, 4, { ...usual, ilk: 19 * 60 });
+  assert.equal(bells[0]![0], '19:00');
+  assert.deepEqual(bells[6], ['00:35', '01:15']);
+  assert.deepEqual(rhythm(bells, 4), { ...usual, ilk: 19 * 60 });
+  assert.deepEqual(timeWarnings(bells.slice(0, 20)), []);
+  assert.deepEqual(shiftBells(bells, 8 * 60)[1], ['08:50', '09:30']);
+  assert.deepEqual(setBell(bells, 5, 1, 40)[6], ['00:40', '01:20']);
 });

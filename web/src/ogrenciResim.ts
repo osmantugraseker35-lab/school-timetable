@@ -1,5 +1,5 @@
 import { gradeName, short } from './mufredat.ts';
-import { extraName, range, type Student, WEEK } from './ogrenci.ts';
+import { countOf, extraName, range, type Student, WEEK } from './ogrenci.ts';
 import { Picture, type Tint, widthOf } from './resim.ts';
 import { shortDays } from './Week.tsx';
 
@@ -18,7 +18,12 @@ const HEAD: [number, number, number] = [236, 236, 236];
 
 export function drawStudent(student: Student, shape: 'telefon' | 'kagit'): { picture: Picture; tints: Tint[] } {
   const phone = shape === 'telefon';
-  const [width, height] = phone ? [1080, 2340] : [2339, 1654];
+  const hours = student.zil.length;
+  const rowHeight = Math.max(phone ? 56 : 48, Math.min(phone ? 96 : 92, Math.floor((phone ? 1150 : 900) / hours)));
+  // Satır çoksa resim uzar, satırlar ezilmez.
+  const width = phone ? 1080 : 2339;
+  // Telefonda okul dışı saatlerin hepsi iki sütuna sığmalı.
+  const height = phone ? Math.max(2340, rowHeight * hours + 960 + Math.ceil(student.disi.length / 2) * 40) : Math.max(1654, rowHeight * hours + 760);
   const picture = new Picture(width, height);
   const tints: Tint[] = [];
   const edge = phone ? 36 : 90;
@@ -33,8 +38,6 @@ export function drawStudent(student: Student, shape: 'telefon' | 'kagit'): { pic
   const top = title + (phone ? 40 : 50);
   const side = phone ? 100 : 190;
   const headHeight = phone ? 60 : 70;
-  const hours = student.zil.length;
-  const rowHeight = Math.min(phone ? 96 : 92, Math.floor((phone ? 1150 : 900) / hours));
   const column = (wide - side) / student.gunler.length;
   const bottom = top + headHeight + rowHeight * hours;
   const size = phone ? 28 : 32;
@@ -51,15 +54,17 @@ export function drawStudent(student: Student, shape: 'telefon' | 'kagit'): { pic
     student.gunler.forEach((gun, day) => {
       const here = student.yerler.filter((item) => item.gun === gun && item.saat === hour).flatMap((item) => lessons.get(item.ders) ?? []);
       const x = edge + side + day * column;
+      if (hour >= countOf(student, gun)) tints.push([x, y, column, rowHeight, HEAD]);
       here.forEach((lesson, at) => {
         const part = rowHeight / here.length;
         tints.push([x, y + at * part, column, part, COLORS[lesson.renk % COLORS.length]!]);
         const room = column - 10;
+        const where = student.yerler.find((item) => item.gun === gun && item.saat === hour && item.ders === lesson.no)?.derslik || lesson.derslik;
         const name = widthOf(lesson.ad, size * 0.8, 'kalin') <= room ? lesson.ad : short(lesson.ad);
-        const room2 = here.length === 1 && lesson.derslik && rowHeight >= 60;
+        const room2 = here.length === 1 && where && rowHeight >= 60;
         const own = here.length > 1 ? Math.min(size * 0.8, part * 0.75) : size * 0.85;
         picture.text(name, x + column / 2, y + at * part + part / 2 + own * 0.35 - (room2 ? 14 : 0), own, { weight: 'kalin', align: 'orta', room });
-        if (room2) picture.text(lesson.derslik!, x + column / 2, y + rowHeight / 2 + 30, size * 0.7, { align: 'orta', room });
+        if (room2) picture.text(where!, x + column / 2, y + rowHeight / 2 + 30, size * 0.7, { align: 'orta', room });
       });
     });
   });
