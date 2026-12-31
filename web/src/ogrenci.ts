@@ -1,0 +1,296 @@
+/** Öğrencinin kendi programı. Okulun programından ayrı tutulur, ayrı saklanır. */
+import { courseHours } from './edit.ts';
+import { KINDS, lessonsOf } from './mufredat.ts';
+import type { Bell, Doc } from './types.ts';
+import { clock, minutes, ring, usual } from './zil.ts';
+
+export const WEEK = ['Pazartesi', 'Salı', 'Çarşamba', 'Perşembe', 'Cuma', 'Cumartesi', 'Pazar'];
+export const COLORS = ['yeşil', 'turuncu', 'mavi', 'mor', 'kırmızı', 'turkuaz', 'sarı', 'eflatun'];
+export const TYPES = { kurs: 'Kurs', etut: 'Etüt', calisma: 'Ders çalışma', spor: 'Spor', serbest: 'Serbest zaman' } as const;
+export type Type = keyof typeof TYPES;
+
+export interface Lesson {
+  no: number;
+  ad: string;
+  renk: number;
+  /** Haftada kaç saat olduğu. */
+  saat: number;
+  ogretmen?: string;
+  derslik?: string;
+}
+
+/** Okulda bir dersin bir saati. */
+export interface Placed {
+  gun: string;
+  saat: number;
+  ders: number;
+}
+
+/** Okul dışında saati elle yazılan iş. */
+export interface Extra {
+  no: number;
+  gun: string;
+  bas: number;
+  bit: number;
+  tur: Type;
+  ad: string;
+  /** Programın önerdiği, henüz elle dokunulmamış çalışma saati. */
+  oneri?: boolean;
+}
+
+export interface Student {
+  tur: 'ogrenci';
+  ad: string;
+  okulTuru: string;
+  duzey: number;
+  alan: string;
+  gunler: string[];
+  ogle: number;
+  zil: Bell[];
+  dersler: Lesson[];
+  yerler: Placed[];
+  disi: Extra[];
+}
+
+export const MAX_HOURS = 14;
+
+export const emptyStudent: Student = {
+  tur: 'ogrenci',
+  ad: '',
+  okulTuru: '',
+  duzey: 0,
+  alan: '',
+  gunler: WEEK.slice(0, 5),
+  ogle: 4,
+  zil: ring(8, 4, usual),
+  dersler: [],
+  yerler: [],
+  disi: [],
+};
+
+export const nextNo = (items: { no: number }[]) => items.reduce((max, item) => Math.max(max, item.no), 0) + 1;
+
+/** Haftalık toplam beş güne bölünür: ilkokulda 6, ortaokulda 7, lisede 8 ya da 9 ders. */
+export function hoursPerDay(tur: string, duzey: number): number {
+  const kind = KINDS[tur];
+  const total = kind?.toplam[kind.duzeyler.indexOf(duzey)];
+  return total ? Math.ceil(total / 5) : 8;
+}
+
+/** Sınıfın dersleri haftalık saatleriyle gelir. Okul dışı işler ve ad yerinde kalır. */
+export function setGrade(student: Student, tur: string, duzey: number, alan = ''): Student {
+  const saat = hoursPerDay(tur, duzey);
+  const ogle = tur === 'ilkokul' ? 3 : 4;
+  return {
+    ...student,
+    okulTuru: tur,
+    duzey,
+    alan,
+    ogle,
+    zil: ring(saat, ogle, usual),
+    dersler: lessonsOf(tur, duzey, alan || undefined).map(([ad, hours], at) => ({ no: at + 1, ad, renk: at % COLORS.length, saat: hours })),
+    yerler: [],
+  };
+}
+
+/** Okulun programındaki bir sınıfın dersleri, yerleri ve zil saatleri. */
+export function fromSchool(student: Student, { okul, program }: Doc, sinif: string): Student {
+  const mine = okul.dersler.flatMap((course, id) => (course.siniflar.includes(sinif) ? [{ course, id }] : []));
+  const byName = new Map<string, Lesson>();
+  const numbers = new Map<number, number>();
+  for (const { course, id } of mine) {
+    let lesson = byName.get(course.ad);
+    if (!lesson) {
+      lesson = { no: byName.size + 1, ad: course.ad, renk: byName.size % COLORS.length, saat: 0 };
+      const teacher = course.ogretmenler.join(', ');
+      if (teacher) lesson.ogretmen = teacher;
+      if (course.derslik) lesson.derslik = course.derslik;
+      byName.set(course.ad, lesson);
+    }
+    lesson.saat += courseHours(course);
+    numbers.set(id, lesson.no);
+  }
+  const yerler = program.flatMap((block): Placed[] => {
+    const ders = numbers.get(block.ders);
+    if (ders === undefined) return [];
+    return Array.from({ length: block.boy }, (_, at) => {
+      const slot = block.yer + at;
+      return { gun: okul.gunler[Math.floor(slot / okul.saat)]!, saat: slot % okul.saat, ders };
+    });
+  });
+  const tur = okul.siniflar.find((item) => item.ad === sinif)?.tur ?? '';
+  const duzey = Number(/^\d+/.exec(sinif)?.[0] ?? 0);
+  const ogle = okul.ogle ?? 0;
+  const zil = okul.zil?.length === okul.saat ? okul.zil : ring(okul.saat, ogle, usual);
+  return { ...student, okulTuru: tur, duzey, alan: '', gunler: okul.gunler, ogle, zil, dersler: [...byName.values()], yerler };
+}
+
+const same = (a: Placed, b: Placed) => a.gun === b.gun && a.saat === b.saat && a.ders === b.ders;
+
+export const at = (student: Student, gun: string, saat: number) => student.yerler.filter((item) => item.gun === gun && item.saat === saat);
+
+/** Saatte başka ders varsa o da kalır: hiçbir ders kendiliğinden yer değiştirmez. */
+export function place(student: Student, item: Placed): Student {
+  return student.yerler.some((other) => same(other, item)) ? student : { ...student, yerler: [...student.yerler, item] };
+}
+
+export function unplace(student: Student, item: Placed): Student {
+  return { ...student, yerler: student.yerler.filter((other) => !same(other, item)) };
+}
+
+export function movePlaced(student: Student, from: Placed, gun: string, saat: number): Student {
+  if (from.gun === gun && from.saat === saat) return student;
+  return place(unplace(student, from), { gun, saat, ders: from.ders });
+}
+
+export const placedHours = (student: Student, ders: number) => student.yerler.filter((item) => item.ders === ders).length;
+
+export function removeLesson(student: Student, no: number): Student {
+  return { ...student, dersler: student.dersler.filter((lesson) => lesson.no !== no), yerler: student.yerler.filter((item) => item.ders !== no) };
+}
+
+/** Ders sayısı azalınca dışarıda kalan saatlerdeki dersler silinir. */
+export function setHours(student: Student, saat: number, zil: Bell[], ogle: number): Student {
+  return { ...student, zil, ogle, yerler: saat < student.zil.length ? student.yerler.filter((item) => item.saat < saat) : student.yerler };
+}
+
+export function setSchoolDays(student: Student, gunler: string[]): Student {
+  return { ...student, gunler, yerler: student.yerler.filter((item) => gunler.includes(item.gun)) };
+}
+
+/** Bir günde okulun kapladığı zaman: ilk dolu dersin başı ile son dolu dersin sonu arası. */
+export function schoolSpan(student: Student, gun: string): [number, number] | null {
+  const hours = student.yerler.filter((item) => item.gun === gun).map((item) => item.saat);
+  if (hours.length === 0) return null;
+  const from = minutes(student.zil[Math.min(...hours)]?.[0] ?? '');
+  const to = minutes(student.zil[Math.max(...hours)]?.[1] ?? '');
+  return from === null || to === null ? null : [from, to];
+}
+
+export const range = (bas: number, bit: number) => `${clock(bas)}-${clock(bit)}`;
+
+export const extraName = (extra: Extra) => extra.ad || TYPES[extra.tur];
+
+/** Aynı saate iki şey yazılmışsa söylenecek cümleler. Program hiçbirini kendisi oynatmaz. */
+export function clashes(student: Student): string[] {
+  const lines: string[] = [];
+  const name = new Map(student.dersler.map((lesson) => [lesson.no, lesson.ad]));
+  for (const gun of student.gunler) {
+    for (let saat = 0; saat < student.zil.length; saat++) {
+      const here = at(student, gun, saat);
+      if (here.length > 1) lines.push(`${gun} ${saat + 1}. ders: ${here.map((item) => name.get(item.ders)).join(' ve ')} aynı saatte.`);
+    }
+  }
+  for (const gun of WEEK) {
+    const day = student.disi.filter((extra) => extra.gun === gun).sort((a, b) => a.bas - b.bas);
+    const school = schoolSpan(student, gun);
+    day.forEach((extra, index) => {
+      if (school && extra.bas < school[1] && extra.bit > school[0]) lines.push(`${gun}: ${extraName(extra)} (${range(extra.bas, extra.bit)}) okul saatine denk geliyor.`);
+      for (const other of day.slice(index + 1)) {
+        if (other.bas < extra.bit) lines.push(`${gun}: ${extraName(extra)} ile ${extraName(other)} aynı saatte.`);
+      }
+    });
+  }
+  return lines;
+}
+
+export interface Plan {
+  dersler: number[];
+  gunler: string[];
+  /** Günde en çok kaç dakika çalışılacağı. */
+  sinir: number;
+  /** Bir çalışmanın ve arasındaki molanın dakikası. */
+  sure: number;
+  mola: number;
+  haftaIci: [number, number];
+  haftaSonu: [number, number];
+}
+
+export const usualPlan: Omit<Plan, 'dersler'> = { gunler: WEEK, sinir: 120, sure: 40, mola: 10, haftaIci: [17 * 60, 21 * 60], haftaSonu: [10 * 60, 18 * 60] };
+
+/**
+ * Boş zamana çalışma saati yazar: okulun ve elle yazılanların üstüne gelmez, günlük sınırı aşmaz. Dersler sırayla döner.
+ * Önceki öneriler silinip yeniden dağıtılır.
+ */
+export function suggest(student: Student, plan: Plan): Student {
+  const kept = student.disi.filter((extra) => !extra.oneri);
+  const lessons = plan.dersler.flatMap((no) => student.dersler.find((lesson) => lesson.no === no) ?? []);
+  if (lessons.length === 0 || plan.sure < 1) return { ...student, disi: kept };
+  const added: Extra[] = [];
+  let no = nextNo(kept);
+  let turn = 0;
+  for (const gun of WEEK.filter((day) => plan.gunler.includes(day))) {
+    const [from, to] = gun === 'Cumartesi' || gun === 'Pazar' ? plan.haftaSonu : plan.haftaIci;
+    const school = schoolSpan(student, gun);
+    const busy = kept.filter((extra) => extra.gun === gun).map((extra): [number, number] => [extra.bas, extra.bit]);
+    if (school) busy.push(school);
+    busy.sort((a, b) => a[0] - b[0]);
+    // Elle yazılmış çalışmalar da günlük sınıra sayılır.
+    let left = plan.sinir - kept.filter((extra) => extra.gun === gun && extra.tur === 'calisma').reduce((sum, extra) => sum + extra.bit - extra.bas, 0);
+    let start = from;
+    while (left >= plan.sure && start + plan.sure <= to) {
+      const wall = busy.find(([bas, bit]) => bas < start + plan.sure + plan.mola && bit + plan.mola > start);
+      if (wall) {
+        start = wall[1] + plan.mola;
+        continue;
+      }
+      added.push({ no: no++, gun, bas: start, bit: start + plan.sure, tur: 'calisma', ad: lessons[turn++ % lessons.length]!.ad, oneri: true });
+      left -= plan.sure;
+      start += plan.sure + plan.mola;
+    }
+  }
+  return { ...student, disi: [...kept, ...added] };
+}
+
+export interface Entry {
+  bas: number;
+  bit: number;
+  ad: string;
+  alt: string;
+}
+
+/** Bir günün okul dersleri ve okul dışı işleri saat sırasıyla. */
+export function dayOf(student: Student, gun: string): Entry[] {
+  const lessons = new Map(student.dersler.map((lesson) => [lesson.no, lesson]));
+  const school = student.yerler.flatMap((item): Entry[] => {
+    const lesson = lessons.get(item.ders);
+    const bell = student.zil[item.saat];
+    if (item.gun !== gun || !lesson || !bell) return [];
+    const alt = [`${item.saat + 1}. ders`, lesson.derslik, lesson.ogretmen].filter(Boolean).join(', ');
+    return [{ bas: minutes(bell[0]) ?? 0, bit: minutes(bell[1]) ?? 0, ad: lesson.ad, alt }];
+  });
+  const rest = student.disi.filter((extra) => extra.gun === gun).map((extra): Entry => ({ bas: extra.bas, bit: extra.bit, ad: extraName(extra), alt: TYPES[extra.tur] }));
+  return [...school, ...rest].sort((a, b) => a.bas - b.bas);
+}
+
+/** `now` gün içindeki dakika. */
+export function nowAndNext(entries: Entry[], now: number): { simdi: Entry[]; siradaki: Entry | undefined } {
+  return { simdi: entries.filter((entry) => entry.bas <= now && now < entry.bit), siradaki: entries.find((entry) => entry.bas > now) };
+}
+
+/** Türkiye'de takvim günü ve dakika. Tarayıcı saat dilimini gizlese de doğru çıkar. */
+export function today(date = new Date()): { gun: string; dakika: number } {
+  const local = new Date(date.getTime() + 3 * 3_600_000);
+  return { gun: WEEK[(local.getUTCDay() + 6) % 7]!, dakika: local.getUTCHours() * 60 + local.getUTCMinutes() };
+}
+
+/** Çantaya konacaklar: yarın okul varsa yarının, yoksa ilk okul gününün dersleri. */
+export function bag(student: Student, gun: string): { gun: string; dersler: string[] } | null {
+  const from = WEEK.indexOf(gun);
+  const names = new Map(student.dersler.map((lesson) => [lesson.no, lesson.ad]));
+  for (let step = 1; step <= 7; step++) {
+    const day = WEEK[(from + step) % 7]!;
+    const here = student.yerler.filter((item) => item.gun === day).sort((a, b) => a.saat - b.saat);
+    if (here.length > 0) return { gun: day, dersler: [...new Set(here.map((item) => names.get(item.ders) ?? ''))] };
+  }
+  return null;
+}
+
+/** Kaydedilmiş dosyayı okur. Öğrenci dosyası değilse `null`, bozuksa hata. */
+export function readStudent(text: string): Student | null {
+  const file = JSON.parse(text) as Partial<Student> | null;
+  if (file?.tur !== 'ogrenci') return null;
+  const next: Student = { ...emptyStudent, ...file };
+  if (![next.gunler, next.zil, next.dersler, next.yerler, next.disi].every(Array.isArray)) throw new Error('Dosya bozuk, açılamadı.');
+  return next;
+}

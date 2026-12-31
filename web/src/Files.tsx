@@ -122,7 +122,7 @@ export function useFiles(store: Store, shelf: Shelf, doc: Doc, example: Doc) {
 
 export type Files = ReturnType<typeof useFiles>;
 
-function Dialog({ title, close, children }: { title: string; close: () => void; children: ReactNode }) {
+export function Dialog({ title, close, children }: { title: string; close: () => void; children: ReactNode }) {
   const dialog = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     dialog.current?.showModal();

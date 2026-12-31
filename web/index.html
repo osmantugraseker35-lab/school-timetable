@@ -15,6 +15,12 @@
     <meta property="og:image:height" content="630" />
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="color-scheme" content="light dark" />
+    <script>
+      try {
+        const tema = localStorage.getItem('cizelge-tema');
+        if (tema === 'acik' || tema === 'koyu') document.documentElement.dataset.tema = tema;
+      } catch {}
+    </script>
     <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='%23cfe3fa' d='M1 2h14v12H1z'/%3E%3Cpath fill='%23ffe0c2' d='M6 6h5v4H6z'/%3E%3Cpath stroke='%231b2430' fill='none' d='M1.5 2.5h13v11h-13zM1 6h14M1 10h14M6 2v12M11 2v12'/%3E%3C/svg%3E" />
   </head>
   <body>

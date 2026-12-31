@@ -252,7 +252,7 @@ function Week({ store, state }: Props) {
 }
 
 /** Zil saatleri: günün düzeninden hesaplanır, tek tek de değişir. */
-function Bells({ school, save }: { school: School; save: (bells: Bell[] | undefined) => void }) {
+export function Bells({ school, save, required }: { school: Pick<School, 'zil' | 'saat' | 'ogle'>; save: (bells: Bell[] | undefined) => void; required?: boolean }) {
   const { zil, saat, ogle } = school;
   if (!zil) {
     return (
@@ -320,9 +320,11 @@ function Bells({ school, save }: { school: School; save: (bells: Bell[] | undefi
           </li>
         ))}
       </ol>
-      <button type="button" onClick={() => save(undefined)}>
-        Saatleri programa yazma
-      </button>
+      {!required && (
+        <button type="button" onClick={() => save(undefined)}>
+          Saatleri programa yazma
+        </button>
+      )}
     </>
   );
 }

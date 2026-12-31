@@ -206,6 +206,7 @@ export function sortClasses(school: School): School {
 /** Dosyadan gelen verinin biçimi. Adların tutarlılığına çözücü bakar. */
 export function readDoc(text: string): Doc {
   const file = JSON.parse(text) as Partial<Doc> & Partial<School>;
+  if ((file as { tur?: unknown }).tur === 'ogrenci') throw new Error('Bu bir öğrenci programı. Üstten “Kendi programım”ı seçip oradan aç.');
   const okul = (file.okul ?? file) as School;
   const lists = [okul.gunler, okul.siniflar, okul.ogretmenler, okul.dersler];
   if (!lists.every(Array.isArray) || typeof okul.saat !== 'number') throw new Error('Bu dosya bir çizelge dosyasına benzemiyor.');

@@ -10,6 +10,7 @@ import { download, downloadPictures, listPicture, pictures, toCsv } from './expo
 import { type Files, useFiles } from './Files.tsx';
 import { Help } from './Help.tsx';
 import { isEmpty, type Shelf } from './kayit.ts';
+import { ModeBar, type ModeProps } from './Kip.tsx';
 import { Output } from './Output.tsx';
 import { People } from './People.tsx';
 import { PrintPictures } from './Print.tsx';
@@ -48,7 +49,7 @@ function savedSide(): Side {
   }
 }
 
-export function App({ store, shelf, example }: { store: Store; shelf: Shelf; example: Doc }) {
+export function App({ store, shelf, example, mode, setMode }: { store: Store; shelf: Shelf; example: Doc } & ModeProps) {
   const state = useSyncExternalStore(store.subscribe, store.get);
   const [tab, item] = useRoute();
   const [side, setSide] = useState(savedSide);
@@ -122,6 +123,7 @@ export function App({ store, shelf, example }: { store: Store; shelf: Shelf; exa
                 <span>{files.dirty ? (files.name === null ? 'kaydedilmedi' : 'son değişiklikler kaydedilmedi') : 'kaydedildi'}</span>
               </p>
             )}
+            <ModeBar mode={mode} setMode={setMode} />
           </div>
           <nav aria-label="Bölümler">
             {Object.entries(TABS).map(([key, label]) => (

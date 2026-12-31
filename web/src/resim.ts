@@ -244,13 +244,29 @@ export function drawList({ okul, baslik, alt, basliklar, enler, satirlar }: List
   return picture;
 }
 
-export async function toPng({ width, height, pixels }: Picture): Promise<Uint8Array<ArrayBuffer>> {
+/** Renkli kutu: sol, üst, en, boy ve rengi. Yazı üstüne siyah basılır. */
+export type Tint = [x: number, y: number, width: number, height: number, rgb: [number, number, number]];
+
+function colored(gray: Uint8Array, width: number, tints: Tint[]): Uint8Array {
+  const rgb = new Uint8Array(gray.length * 3).fill(255);
+  for (const [x, y, w, h, color] of tints) {
+    for (let row = Math.round(y); row < Math.round(y + h); row++) {
+      for (let column = Math.round(x); column < Math.round(x + w); column++) rgb.set(color, (row * width + column) * 3);
+    }
+  }
+  for (let at = 0; at < rgb.length; at++) rgb[at] = (rgb[at]! * gray[(at / 3) | 0]!) / 255;
+  return rgb;
+}
+
+export async function toPng({ width, height, pixels }: Picture, tints?: Tint[]): Promise<Uint8Array<ArrayBuffer>> {
   // Her satır üstündekinden farkıyla yazılır, çoğu satır üstünün aynısı.
-  const raw = new Uint8Array((width + 1) * height);
+  const bytes = tints ? colored(pixels, width, tints) : pixels;
+  const line = tints ? width * 3 : width;
+  const raw = new Uint8Array((line + 1) * height);
   for (let row = 0; row < height; row++) {
-    const at = row * (width + 1);
+    const at = row * (line + 1);
     raw[at] = 2;
-    for (let x = 0; x < width; x++) raw[at + 1 + x] = pixels[row * width + x]! - (row > 0 ? pixels[(row - 1) * width + x]! : 0);
+    for (let x = 0; x < line; x++) raw[at + 1 + x] = bytes[row * line + x]! - (row > 0 ? bytes[(row - 1) * line + x]! : 0);
   }
   const packed = await new Response(new Blob([raw]).stream().pipeThrough(new CompressionStream('deflate'))).arrayBuffer();
 
@@ -266,8 +282,9 @@ export async function toPng({ width, height, pixels }: Picture): Promise<Uint8Ar
   const header = new DataView(new ArrayBuffer(13));
   header.setUint32(0, width);
   header.setUint32(4, height);
-  // 8 bit, gri tonlu.
+  // 8 bit, gri tonlu ya da renkli.
   header.setUint8(8, 8);
+  header.setUint8(9, tints ? 2 : 0);
   const density = new DataView(new ArrayBuffer(9));
   const perMeter = Math.round(DPI / 0.0254);
   density.setUint32(0, perMeter);

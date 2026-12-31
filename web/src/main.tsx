@@ -5,11 +5,12 @@ import './style.css';
 import { createRoot } from 'react-dom/client';
 
 import exampleText from '../../ornekler/lise.json?raw';
-import { App } from './App.tsx';
 import wasmUrl from './cizelge.wasm?url';
 import { emptyDoc, readDoc } from './edit.ts';
 import { Engine } from './engine.ts';
 import { Shelf } from './kayit.ts';
+import { Root } from './Kip.tsx';
+import { StudentStore } from './ogrenciKayit.ts';
 import { Store } from './store.ts';
 import type { Doc } from './types.ts';
 
@@ -71,7 +72,7 @@ try {
     console.error(error);
     document.body.textContent = 'Sayfada bir hata oldu. Verin kayıtlı, sayfayı yenileyince geri gelir.';
   };
-  createRoot(root, { onUncaughtError }).render(<App store={store} shelf={new Shelf(storage())} example={example} />);
+  createRoot(root, { onUncaughtError }).render(<Root store={store} shelf={new Shelf(storage())} example={example} student={new StudentStore(storage())} box={storage()} />);
 } catch (error) {
   root.textContent = `Sayfa açılamadı. ${error instanceof Error ? error.message : error}`;
 }
