@@ -2,6 +2,8 @@
 
 Okulun haftalık ders programını tarayıcıda yapan sayfa. Okulun türünü ve şube sayılarını seçersin, dersler MEB'in haftalık saatleriyle gelir, öğretmenlere eşit dağılır. Programı sayfa yapar, sonra istediğin dersi elle taşırsın. Çözücüsü Rust ile sıfırdan yazıldı, sayfada WebAssembly olarak çalışır; okulun verisi bilgisayardan çıkmaz.
 
+*[English summary below](#english)*
+
 **[Tarayıcıda dene](https://osmantugraseker35-lab.github.io/cizelge/)**
 
 ![Program sekmesi](docs/carsaf.png)
@@ -80,6 +82,10 @@ Sayfada Dosya > Dosya olarak indir ile inen dosya burada okul olarak verilebilir
 - Bir sınıf aynı saatte iki gruba ayrılıyorsa bu iki öğretmenli tek ders olarak yazılır: `Görsel Sanatlar/Müzik`, öğretmeni `A + B`.
 - Kayıtlar tarayıcıda durur. Tarayıcı verisi silinirse gider, yedek için dosya olarak indirmek gerekir.
 - Çok sıkışık okulda ne program ne de neden bulunabilir. O zaman bunu da söyler.
+
+## English
+
+A free school timetable generator that runs in the browser. Pick the kind of school and the number of classes, let it build the timetable, then move lessons by hand. If no timetable exists it names the rules that clash. The SAT solver is written from scratch in Rust and compiled to WebAssembly; its answers are checked against OR-Tools.
 
 ## Geliştirme
 
