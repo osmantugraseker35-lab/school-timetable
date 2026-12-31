@@ -1,3 +1,5 @@
+import { gradeOf } from './edit.ts';
+import { short } from './mufredat.ts';
 import type { Block, Course, Place, School } from './types.ts';
 
 export type Side = 'ogretmenler' | 'siniflar';
@@ -78,22 +80,19 @@ export function placeAt(places: Place[], slot: number, length: number): Place | 
   return places.find((place) => place.yer === slot) ?? places.findLast((place) => place.yer < slot && slot < place.yer + length);
 }
 
-/** `Matematik` → `Mat`, `Seçmeli Fizik` → `S.Fiz` */
-export function short(lesson: string): string {
-  const [first = '', second] = lesson.split(' ');
-  return first === 'Seçmeli' && second ? `S.${second.slice(0, 3)}` : first.slice(0, 3);
-}
+/** Adı daha yazılmamış öğretmen: `Türk Dili ve Edebiyatı öğretmeni 2` → `TDE öğretmeni 2` */
+export const rowName = (name: string) => name.replace(/^(.+) öğretmeni (\d+)$/, (_, branch: string, number) => `${short(branch)} öğretmeni ${number}`);
 
-/** `Vildan Koç` → `V. Koç` */
+/** `Vildan Koç` → `V. Koç`, `Fizik öğretmeni 2` → `Fiz 2` */
 export function shortName(name: string): string {
+  const nameless = rowName(name);
+  if (nameless !== name) return nameless.replace(' öğretmeni', '');
   const parts = name.split(' ');
   return parts.length > 1 ? `${parts[0]![0]}. ${parts.at(-1)}` : name;
 }
 
-/** Sınıfın düzeyi: `10-B` için `10`. Renkler buna göre verilir. */
-const grade = (name: string) => /^\d+/.exec(name)?.[0] ?? name;
-
+/** Renkler sınıfın düzeyine göre verilir. */
 export function tints(school: School): (course: Course) => number {
-  const grades = [...new Set(school.siniflar.map((item) => grade(item.ad)))].sort((a, b) => Number(a) - Number(b));
-  return (course) => Math.max(0, grades.indexOf(grade(course.siniflar[0] ?? ''))) % 8;
+  const grades = [...new Set(school.siniflar.map((item) => gradeOf(item.ad) ?? 99))].sort((a, b) => a - b);
+  return (course) => Math.max(0, grades.indexOf(gradeOf(course.siniflar[0] ?? '') ?? 99)) % 8;
 }

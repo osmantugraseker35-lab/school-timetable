@@ -1,14 +1,19 @@
 //! Okulun verisi: dosyadaki adlı hâli ve çözücünün kullandığı numaralı hâli.
 
-use std::collections::HashMap;
+use std::collections::{BTreeMap, HashMap};
 
 use serde::{Deserialize, Serialize};
 
 /// Haftadaki yer: `gün * günlük saat + saat`.
 pub type Slot = usize;
 
-#[derive(Clone, Debug, Serialize, Deserialize)]
+#[derive(Clone, Debug, Default, Serialize, Deserialize)]
 pub struct SchoolFile {
+    /// Okulun ve müdürün adı. Yalnızca çıktılarda yazar.
+    #[serde(rename = "ad", default, skip_serializing_if = "Option::is_none")]
+    pub name: Option<String>,
+    #[serde(rename = "mudur", default, skip_serializing_if = "Option::is_none")]
+    pub principal: Option<String>,
     #[serde(rename = "gunler")]
     pub days: Vec<String>,
     #[serde(rename = "saat")]
@@ -16,6 +21,12 @@ pub struct SchoolFile {
     /// Öğle arasından önceki ders sayısı. Blok ders arayı aşmaz.
     #[serde(rename = "ogle", default, skip_serializing_if = "Option::is_none")]
     pub lunch: Option<usize>,
+    /// Derslerin başlama ve bitme saatleri. Çözücü bakmaz, sayfada ve çıktıda yazılır.
+    #[serde(rename = "zil", default, skip_serializing_if = "Vec::is_empty")]
+    pub bells: Vec<[String; 2]>,
+    /// Nöbet yerleri ve nöbetçiler. Yalnızca sayfa kullanır.
+    #[serde(rename = "nobet", default, skip_serializing_if = "Vec::is_empty")]
+    pub duties: Vec<DutyFile>,
     #[serde(rename = "siniflar")]
     pub classes: Vec<ClassFile>,
     #[serde(rename = "ogretmenler")]
@@ -24,6 +35,39 @@ pub struct SchoolFile {
     pub rooms: Vec<RoomFile>,
     #[serde(rename = "dersler")]
     pub courses: Vec<CourseFile>,
+    /// Ders adına göre, mümkünse nereye konacağı.
+    #[serde(rename = "tercih", default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub wishes: BTreeMap<String, Wish>,
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize)]
+#[serde(untagged)]
+pub enum Wish {
+    When(When),
+    /// Mümkünse konmayacağı saatler.
+    Except(Vec<Slot>),
+}
+
+#[derive(Clone, Copy, Debug, Serialize, Deserialize)]
+pub enum When {
+    #[serde(rename = "sabah")]
+    Morning,
+    #[serde(rename = "ogledenSonra")]
+    Afternoon,
+    /// Haftanın ilk ve son günü.
+    #[serde(rename = "ilkSonGun")]
+    Edges,
+}
+
+/// Bir nöbet yeri ve her gün orada nöbet tutanlar.
+#[derive(Clone, Debug, Default, Serialize, Deserialize)]
+pub struct DutyFile {
+    #[serde(rename = "yer")]
+    pub place: String,
+    #[serde(rename = "kisi", default = "one")]
+    pub count: usize,
+    #[serde(rename = "gunler", default)]
+    pub days: Vec<Vec<String>>,
 }
 
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
@@ -32,6 +76,9 @@ pub struct ClassFile {
     pub name: String,
     #[serde(rename = "kapali", default, skip_serializing_if = "Vec::is_empty")]
     pub closed: Vec<Slot>,
+    /// Ders saatlerinin alındığı okul türü. Çözücü bakmaz, sayfa için saklanır.
+    #[serde(rename = "tur", default, skip_serializing_if = "Option::is_none")]
+    pub kind: Option<String>,
 }
 
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
@@ -48,6 +95,13 @@ pub struct TeacherFile {
     pub free_days: usize,
     #[serde(rename = "gundeEnCok", default, skip_serializing_if = "Option::is_none")]
     pub daily: Option<usize>,
+    /// Haftada istediği en çok saat ve verebildiği dersler. Dersler dağıtılırken sayfa bakar, çözücü bakmaz.
+    #[serde(rename = "haftadaEnCok", default, skip_serializing_if = "Option::is_none")]
+    pub weekly: Option<usize>,
+    #[serde(rename = "verebildigi", default, skip_serializing_if = "Vec::is_empty")]
+    pub teaches: Vec<String>,
+    #[serde(rename = "nobetsiz", default, skip_serializing_if = "std::ops::Not::not")]
+    pub off_duty: bool,
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
@@ -156,11 +210,18 @@ pub struct Course {
     pub room: Option<usize>,
     /// Büyükten küçüğe.
     pub blocks: Vec<usize>,
+    /// Mümkünse konmayacağı saatler.
+    pub avoided: Vec<bool>,
 }
 
 impl Course {
     pub fn total(&self) -> usize {
         self.blocks.iter().sum()
+    }
+
+    /// Bloğun, dersin istenmediği saatlere düşen saatleri.
+    pub fn unwanted(&self, block: &Placement) -> usize {
+        block.slots().filter(|&slot| self.avoided[slot]).count()
     }
 
     /// Farklı blok boyları ve her birinden kaç tane olduğu.
@@ -246,7 +307,21 @@ impl School {
             room.iter().for_each(|&room| school.rooms[room].courses.push(id));
             let mut blocks = course.blocks.clone();
             blocks.sort_unstable_by(|a, b| b.cmp(a));
-            school.courses.push(Course { name: course.name.clone(), classes, teachers, room, blocks });
+            let avoided = match file.wishes.get(&course.name) {
+                None => vec![false; slots],
+                Some(Wish::Except(list)) => marks(&course.name, list)?,
+                Some(Wish::When(when)) => {
+                    let noon = file.lunch.unwrap_or(file.hours.div_ceil(2));
+                    (0..slots)
+                        .map(|slot| match when {
+                            When::Morning => slot % file.hours >= noon,
+                            When::Afternoon => slot % file.hours < noon,
+                            When::Edges => ![0, file.days.len() - 1].contains(&(slot / file.hours)),
+                        })
+                        .collect()
+                }
+            };
+            school.courses.push(Course { name: course.name.clone(), classes, teachers, room, blocks, avoided });
         }
         Ok(school)
     }

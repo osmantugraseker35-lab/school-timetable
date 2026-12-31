@@ -3,9 +3,9 @@ import { test } from 'node:test';
 
 import { addCourses, emptyDoc } from '../src/edit.ts';
 import { toCsv } from '../src/export.ts';
-import { rows, short, shortName, tints } from '../src/sheet.ts';
+import { rows, shortName, tints } from '../src/sheet.ts';
 
-const { okul } = addCourses({ ...emptyDoc, okul: { ...emptyDoc.okul, gunler: ['Pzt', 'Sal'], saat: 4 } }, [
+const { okul } = addCourses({ ...emptyDoc, okul: { ...emptyDoc.okul, gunler: ['Pzt', 'Sal'], saat: 4, zil: undefined } }, [
   { ad: 'Seçmeli Fizik', siniflar: ['10-A'], ogretmenler: ['Işık Su Kara'], dagilim: [2, 1] },
   { ad: 'Fizik; "ileri"', siniflar: ['9-B'], ogretmenler: ['Işık Su Kara'], dagilim: [1] },
 ]);
@@ -25,8 +25,7 @@ test('satırlar, boş saatler ve çakışmalar', () => {
 });
 
 test('kısaltmalar', () => {
-  assert.deepEqual(['Matematik', 'Seçmeli Fizik', 'Seçmeli', 'Din Kültürü'].map(short), ['Mat', 'S.Fiz', 'Seç', 'Din']);
-  assert.deepEqual(['Işık Su Kara', 'Platon'].map(shortName), ['I. Kara', 'Platon']);
+  assert.deepEqual(['Işık Su Kara', 'Platon', 'Türk Dili ve Edebiyatı öğretmeni 2'].map(shortName), ['I. Kara', 'Platon', 'TDE 2']);
 });
 
 test('renk düzeye göre verilir', () => {
@@ -38,4 +37,5 @@ test('Excel dosyası', () => {
     toCsv({ okul, program }, 'ogretmenler'),
     '\ufeff;Pzt 1;Pzt 2;Pzt 3;Pzt 4;Sal 1;Sal 2;Sal 3;Sal 4\r\nIşık Su Kara;10-A Seçmeli Fizik;;;"9-B Fizik; ""ileri""";10-A Seçmeli Fizik;10-A Seçmeli Fizik;;\r\n',
   );
+  assert.match(toCsv({ okul: { ...okul, zil: [['08:30', '09:10']] }, program }, 'siniflar'), /;Pzt 1 \(08:30\);Pzt 2;/);
 });

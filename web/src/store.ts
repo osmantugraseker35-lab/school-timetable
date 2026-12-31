@@ -9,8 +9,6 @@ export interface Failure {
   relief: Line[];
   /** Öneriler hâlâ deneniyor. */
   trying: boolean;
-  /** Taşınmak istenen blok, elle taşımadan geldiyse. */
-  wanted?: Block;
 }
 
 export type Outcome =
@@ -34,7 +32,7 @@ export interface State {
 
 export const blockKey = (block: Block) => `${block.ders}:${block.yer}:${block.boy}`;
 
-const noFaults: Faults = { pencere: 0, tekDers: 0, istenmeyen: 0, tasinan: 0 };
+const noFaults: Faults = { pencere: 0, tekDers: 0, istenmeyen: 0, dersYeri: 0, tasinan: 0 };
 const nobody: ReadonlySet<string> = new Set();
 
 type Solver = Pick<Worker, 'postMessage' | 'terminate'> & { onmessage: ((event: MessageEvent<Report>) => void) | null };
@@ -109,6 +107,14 @@ export class Store {
     this.#set({ doc: next, outcome: null, moved: nobody });
   }
 
+  /** Başka bir programa geçer. Geri al öncekine dönmez, yoksa bir kaydın üstüne ötekinin içi yazılabilirdi. */
+  open(doc: Doc): void {
+    this.stop();
+    this.#past = [];
+    this.#future = [];
+    this.#set({ doc, outcome: null, moved: nobody });
+  }
+
   undo(): void {
     this.stop();
     const doc = this.#past.pop();
@@ -129,7 +135,10 @@ export class Store {
     return this.#state.invalid ? [] : this.#engine.places(this.#state.doc.program, block);
   }
 
-  /** Bloğu taşır. Bir kural bozuluyorsa yeni yerine kilitler ve gerisini elden geldiğince az oynatarak düzeltir. */
+  /**
+   * Bloğu taşır, başka hiçbir ders yerinden oynamaz. Bir kural bozuluyorsa ihlaller gösterilir. Blok o zaman kilitlenir ki
+   * sonradan istenirse program onun çevresinde düzeltilsin.
+   */
   move(at: number, slot: number): void {
     this.stop();
     const { doc } = this.#state;
@@ -137,13 +146,8 @@ export class Store {
     if (block.yer === slot) return;
     const clean = this.places(at).find((place) => place.yer === slot)?.engeller.length === 0;
     const moved = { ...block, yer: slot, kilitli: clean ? block.kilitli : true };
-    const program = doc.program.with(at, moved);
-    if (clean) {
-      this.edit(() => ({ ...doc, program }));
-      this.#set({ moved: new Set([blockKey(moved)]) });
-    } else {
-      this.#solve(program, true, moved);
-    }
+    this.edit(() => ({ ...doc, program: doc.program.with(at, moved) }));
+    this.#set({ moved: new Set([blockKey(moved)]) });
   }
 
   /** Baştan çıkarır: yalnızca kilitli bloklar kalır. */
@@ -156,13 +160,13 @@ export class Store {
     this.#solve(this.#state.doc.program, true);
   }
 
-  #solve(before: Block[], repair: boolean, wanted?: Block): void {
+  #solve(before: Block[], repair: boolean): void {
     this.stop();
     const { doc, invalid } = this.#state;
     if (invalid) return;
     const old = new Set(doc.program.map(blockKey));
     let remembered = false;
-    const failure: Failure = { reason: null, looking: true, relief: [], trying: true, wanted };
+    const failure: Failure = { reason: null, looking: true, relief: [], trying: true };
 
     const worker = this.#startWorker();
     this.#worker = worker;

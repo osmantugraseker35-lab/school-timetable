@@ -1,7 +1,8 @@
 import { type KeyboardEvent, memo, type PointerEvent, useMemo, useRef, useState } from 'react';
 
 import { courseName, slotName } from './edit.ts';
-import { placeAt, rows, type Row, type Segment, short, shortName, type Side, tints } from './sheet.ts';
+import { short } from './mufredat.ts';
+import { placeAt, rows, type Row, type Segment, shortName, type Side, tints } from './sheet.ts';
 import { blockKey } from './store.ts';
 import type { Block, Course, Doc, Place, School, Violation } from './types.ts';
 
@@ -133,6 +134,7 @@ export function Sheet({ doc, side, selected, places, moved, violations, select, 
             {slots.map((slot) => (
               <th key={slot} scope="col" className={edge(school, slot)} data-hedef-saat={drag?.slot === slot ? '' : undefined}>
                 {(slot % school.saat) + 1}
+                {school.zil && <time>{school.zil[slot % school.saat]?.[0]}</time>}
               </th>
             ))}
           </tr>
@@ -178,14 +180,12 @@ export function Sheet({ doc, side, selected, places, moved, violations, select, 
 const none: Place[] = [];
 const nowhere: ReadonlySet<number> = new Set();
 
-const closedRules = /Kapali$/;
 
-export const isClosed = (place: Place) => place.engeller.some((line) => closedRules.test(line.tur));
-
+/** Bloğun o yere konunca ne olacağı. */
 export function verdict(place: Place): string {
-  if (place.engeller.length === 0) return 'boş, konabilir';
-  const closed = place.engeller.find((line) => closedRules.test(line.tur));
-  return closed ? `olmaz, ${closed.metin}` : 'dolu, gerisi kaydırılarak konur';
+  if (place.engeller.length === 0) return 'boş';
+  const closed = place.engeller.find((line) => /Kapali$/.test(line.tur));
+  return closed ? closed.metin : 'dolu, koyarsan çakışır';
 }
 
 function brokenSlots(violations: Violation[], side: Side): Map<number, ReadonlySet<number>> {
@@ -226,7 +226,7 @@ function signature(
     }),
     [...row.closed],
     [...row.avoided],
-    targets.map((place) => [place.yer, place.engeller.length > 0, isClosed(place)]),
+    targets.map((place) => [place.yer, place.engeller.length > 0]),
     broken && [...broken],
     school.saat,
     school.ogle,
@@ -279,13 +279,12 @@ const SheetRow = memo(
       }
       const place = targets.find((item) => item.yer === slot);
       const kind = row.closed.has(slot) ? 'kapali' : row.gaps.has(slot) ? 'bosluk' : row.avoided.has(slot) ? 'istemiyor' : '';
-      const open = place && !isClosed(place);
       cells.push(
         <td
           key={slot}
           className={`${kind} ${edge(school, slot)} ${broken.has(slot) ? 'bozuk' : ''}`}
           data-hedef={targets.length > 0 ? slot : undefined}
-          data-uygun={open ? (place.engeller.length === 0 ? 'bos' : 'zor') : undefined}
+          data-uygun={place ? (place.engeller.length === 0 ? 'bos' : 'zor') : undefined}
         />,
       );
       slot += 1;

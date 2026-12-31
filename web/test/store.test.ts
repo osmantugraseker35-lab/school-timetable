@@ -6,6 +6,7 @@ import { readDoc } from '../src/edit.ts';
 import { Engine } from '../src/engine.ts';
 import { blockKey, Store } from '../src/store.ts';
 import type { Doc } from '../src/types.ts';
+import { clashes, warnings } from '../src/uyari.ts';
 import type { Job, Report } from '../src/worker.ts';
 
 const module = new WebAssembly.Module(readFileSync(new URL('../src/cizelge.wasm', import.meta.url)));
@@ -79,13 +80,18 @@ test('örnek okul çözülür ve kurala uyar', () => {
   assert.equal(solved.faults.pencere, 0);
 });
 
-test('kurala uymayan taşıma gerisini düzeltir, geri alınınca eski program gelir', () => {
+test('dolu saate konan ders kalır, ötekiler oynamaz, istenince gerisi düzelir', () => {
   const { store, run } = open(solved.doc);
   const at = solved.doc.program.findIndex((_, id) => store.places(id).some((place) => place.engeller.length > 0));
   const old = solved.doc.program[at]!;
   const target = store.places(at).find((place) => place.engeller.length > 0 && !place.engeller.some((line) => /Kapali/.test(line.tur)))!;
   store.move(at, target.yer);
-  assert.equal(store.get().doc.program, solved.doc.program);
+  const placed = store.get();
+  assert.equal(placed.solving, null);
+  assert.deepEqual(placed.doc.program, solved.doc.program.with(at, { ...old, yer: target.yer, kilitli: true }));
+  assert.ok(placed.violations.length > 0);
+  assert.ok(warnings(placed.doc, placed.violations).some((line) => line.includes(' ile ') && line.endsWith('aynı saatte')));
+  store.repair();
   run();
   const { doc, violations, moved, outcome } = store.get();
   assert.deepEqual(violations, []);
@@ -93,7 +99,10 @@ test('kurala uymayan taşıma gerisini düzeltir, geri alınınca eski program g
   assert.ok(moved.size >= 2 && moved.size < 25, `${moved.size} blok oynadı`);
   assert.equal(outcome?.kind === 'done' && outcome.moved, moved.size);
   store.undo();
+  assert.equal(store.get().doc, placed.doc);
+  store.undo();
   assert.equal(store.get().doc, solved.doc);
+  store.redo();
   store.redo();
   assert.equal(store.get().doc, doc);
 });
@@ -133,4 +142,37 @@ test('tutarsız veri çözdürülmez', () => {
   assert.match(store.get().invalid!, /tanımlı değil/);
   store.solve();
   assert.equal(store.get().solving, null);
+});
+
+test('uyarılar kimin hangi saatte çakıştığını söyler', () => {
+  const okul = {
+    gunler: ['Pzt', 'Sal'],
+    saat: 4,
+    siniflar: [{ ad: '9-A' }, { ad: '9-B', kapali: [7] }],
+    ogretmenler: [{ ad: 'Ece', kapali: [6] }, { ad: 'Can' }],
+    derslikler: [],
+    dersler: [
+      { ad: 'Matematik', siniflar: ['9-A'], ogretmenler: ['Ece'], dagilim: [2] },
+      { ad: 'Fizik', siniflar: ['9-B'], ogretmenler: ['Ece'], dagilim: [2, 2] },
+      { ad: 'Kimya', siniflar: ['9-A'], ogretmenler: ['Can'], dagilim: [1, 1] },
+    ],
+  };
+  const program = [
+    { ders: 0, yer: 0, boy: 2 },
+    { ders: 1, yer: 0, boy: 2 },
+    { ders: 1, yer: 6, boy: 2 },
+    { ders: 2, yer: 1, boy: 1 },
+  ];
+  const { store } = open({ okul, program });
+  const lines = warnings(store.get().doc, store.get().violations);
+  assert.deepEqual(new Set(lines), new Set([
+    'Ece, Pzt 1 ve 2. ders: 9-A Matematik ile 9-B Fizik aynı saatte',
+    'Ece, Sal 3. ders: gelemediği saatte 9-B Fizik var',
+    '9-A, Pzt 2. ders: Matematik (Ece) ile Kimya (Can) aynı saatte',
+    '9-B, Sal 4. ders: ders yapılmayan saatte Fizik (Ece) var',
+    '9-A Kimya: programda yeri olmayan saati var',
+    ...lines.filter((line) => line.endsWith('boş kalıyor')),
+  ]));
+  assert.equal(clashes(store.get().doc, 'Ece'), 2);
+  assert.equal(clashes(store.get().doc, 'Can'), 0);
 });

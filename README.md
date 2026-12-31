@@ -1,12 +1,24 @@
 # çizelge
 
-Okulun haftalık ders programını çıkaran araç. Dersleri Excel'den yapıştırırsın, programı tarayıcı çıkarır, öğretmenlerin boş saatlerini azaltır. Program çıkmıyorsa hangi kuralların birbirine takıldığını söyler. Çözücüsü Rust ile sıfırdan yazıldı, sayfada WebAssembly olarak çalışır; okulun verisi bilgisayardan çıkmaz.
+Okulun haftalık ders programını tarayıcıda yapan sayfa. Okulun türünü ve şube sayılarını seçersin, dersler MEB'in haftalık saatleriyle gelir, öğretmenlere eşit dağılır. Programı sayfa yapar, sonra istediğin dersi elle taşırsın. Çözücüsü Rust ile sıfırdan yazıldı, sayfada WebAssembly olarak çalışır; okulun verisi bilgisayardan çıkmaz.
 
 **[Tarayıcıda dene](https://osmantugraseker35-lab.github.io/cizelge/)**
 
-![Çarşaf liste](docs/carsaf.png)
+![Program sekmesi](docs/carsaf.png)
 
-Bir dersi elle başka saate taşıyınca, dolu bile olsa oraya kilitlenir ve gerisi olabildiğince az oynatılarak düzeltilir. Yukarıda sarı olanlar bunun için yer değiştiren bloklar.
+Dolu bir saate ders koyunca ötekiler yerinden oynamaz, kimin kiminle çakıştığı yazar. "Programı düzelt" istenirse gerisini olabildiğince az dersin yerini değiştirerek uydurur.
+
+<img src="docs/sinif.png" width="420" alt="Bir sınıfın indirilen programı">
+
+- İlkokul, ortaokul, imam hatip ortaokulu, Anadolu, fen, sosyal bilimler, imam hatip, meslek, spor ve güzel sanatlar liseleri için hazır ders saatleri. Hepsi değiştirilebilir, Excel listesi de yapıştırılabilir.
+- Zil saatleri, gün gün ders sayısı, ortak derslikler.
+- Öğretmenin gelemediği ve istemediği saatler, boş günü, haftalık sınırı. Fazla saatler aynı branştakilere dağıtılır ya da elle devredilir.
+- Bir ders için "sabah", "öğleden sonra", "haftanın ilk ve son günü" ya da elle işaretlenen saatler.
+- Tek bir sınıfın, öğretmenin ya da dersliğin programı PNG olarak iner veya yazdırılır. Birkaçı seçilirse zip olur.
+- Nöbet çizelgesi. Öğretmen gelmediğinde boş kalan dersler ve o saatte kimin girebileceği.
+- Programlar adıyla kaydedilir, listeden açılır, dosya olarak başka bilgisayara taşınır.
+
+Program çıkmıyorsa hangi kuralların birbirine takıldığını ve neyi değiştirmenin yettiğini söyler:
 
 ![Program çıkmayınca](docs/neden.png)
 
@@ -20,7 +32,7 @@ Uyulması zorunlu olanlar:
 - Öğretmenin gelemediği saatler, haftada istediği boş gün, günde en çok ders sayısı.
 - Kilitlenen blok yerinde kalır.
 
-Azaltılmaya çalışılanlar: öğretmenin iki dersi arasındaki boş saatler, tek ders için geldiği günler, istemediği saate konan dersler. Var olan program düzeltilirken bir de yeri değişen bloklar.
+Azaltılmaya çalışılanlar: öğretmenin iki dersi arasındaki boş saatler, tek ders için geldiği günler, istemediği saate konan dersler, istenen saatlerin dışına düşen dersler. Var olan program düzeltilirken bir de yeri değişen bloklar.
 
 ## Nasıl çözüyor
 
@@ -32,18 +44,18 @@ Program çıkmadığında önce sayılır: hangi sınıf hangi gün kaç saat de
 
 ## Süre
 
-Ders saatleri Anadolu lisesi çizelgesine benzeyen uydurma okullarda, sınıfların 40 saati de dolu. Maliyet: boş saat 2, tek derslik gün 1, istenmeyen saat 3 puan. Süre sınırı 12 saniye, 12 iş parçacıklı bir bilgisayarda.
+Ders saatleri Anadolu lisesi çizelgesinden alınan, öğretmenleri uydurma okullarda. Sınıfların 40 saati de dolu. Maliyet: boş saat 2, tek derslik gün 1, istenmeyen saat 3 puan. Süre sınırı 12 saniye, 12 iş parçacıklı bir bilgisayarda.
 
 | Okul | çizelge (1 çekirdek) | OR-Tools CP-SAT (8 çekirdek) |
 |---|---|---|
-| 12 sınıf, 25 öğretmen | 0,5 sn'de 0 | 12 sn'de 80 |
-| 12 sınıf, başka tohum | 0,7 sn'de 0 | 12 sn'de 98 |
-| 24 sınıf, 42 öğretmen | 7,5 sn'de 0 | 12 sn'de 346 |
-| 24 sınıf, başka tohum | 12 sn'de 1 | 12 sn'de 376 |
+| 12 sınıf, 27 öğretmen | 3,2 sn'de 0 | 12 sn'de 135 |
+| 12 sınıf, başka tohum | 2,5 sn'de 0 | 12 sn'de 98 |
+| 24 sınıf, 46 öğretmen | 12 sn'de 38 | 12 sn'de 413 |
+| 24 sınıf, başka tohum | 12 sn'de 72 | 12 sn'de program yok |
 
 CP-SAT modeli kuralların düz çevirisidir, uğraşılmış bir model bundan iyi sonuç verir. Karşılaştırmanın asıl amacı yanıtların doğruluğu: `karsilastir/karsilastir.py` kuralları Python'da baştan yazar, aynı rastgele okulu ikisine de çözdürür. 131 problemin ikisinin de kesin yanıtladığı 103'ünde program olup olmadığı ve en düşük maliyet birebir aynı çıktı.
 
-40 sınıfta ilk program 0,3 saniyede bulunuyor, 25 saniye sonunda 2 tek derslik gün ve 6 istenmeyen saat kalıyordu.
+40 sınıf ve 75 öğretmende ilk program 0,3 saniyede bulunuyor. 25 saniye sonunda öğretmenlerin haftasında toplam 40 boş saat, 2 tek derslik gün, 27 istenmeyen saat kalıyor.
 
 ## Komut satırı
 
@@ -60,12 +72,13 @@ cizelge denetle okul.json program.json         kurala uymayan yerleri yazar
 cizelge ornek 24 1 > okul.json                 denemek için 24 sınıflık okul üretir
 ```
 
-Sayfada Dosya > Kaydet ile inen dosya burada okul olarak verilebilir, `-o` ile yazılan da sayfada açılır. Biçimin örneği [ornekler/lise.json](ornekler/lise.json).
+Sayfada Dosya > Dosya olarak indir ile inen dosya burada okul olarak verilebilir, `-o` ile yazılan da sayfada açılır. Biçimin örneği [ornekler/lise.json](ornekler/lise.json).
 
 ## Sınırları
 
 - Haftalar birbirinin aynısıdır, tek ve çift hafta ayrımı yok.
-- Bir sınıfın ikiye bölünüp aynı saatte iki ayrı ders gördüğü durum (seçmeli grupları) doğrudan yazılamaz.
+- Bir sınıf aynı saatte iki gruba ayrılıyorsa bu iki öğretmenli tek ders olarak yazılır: `Görsel Sanatlar/Müzik`, öğretmeni `A + B`.
+- Kayıtlar tarayıcıda durur. Tarayıcı verisi silinirse gider, yedek için dosya olarak indirmek gerekir.
 - Çok sıkışık okulda ne program ne de neden bulunabilir. O zaman bunu da söyler.
 
 ## Geliştirme

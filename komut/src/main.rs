@@ -136,6 +136,9 @@ fn solve(path: &str, options: &[&str]) -> Result<u8, String> {
 fn summary(faults: Faults) -> String {
     let mut parts = vec![format!("{} boş saat", faults.gaps), format!("{} tek derslik gün", faults.lone)];
     parts.push(format!("{} istenmeyen saat", faults.avoided));
+    if faults.misplaced > 0 {
+        parts.push(format!("{} saati istenen yerde olmayan ders", faults.misplaced));
+    }
     if faults.moved > 0 {
         parts.push(format!("{} oynatılan blok", faults.moved));
     }

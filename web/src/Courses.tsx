@@ -1,22 +1,26 @@
 import { useEffect, useRef, useState } from 'react';
 
-import { addCourses, courseHours, parseBlocks, parsePasted, removeCourses, setCourse, sortClasses } from './edit.ts';
+import { CourseTable } from './CourseTable.tsx';
+import { addCourses, blockProblem, courseHours, parsePasted, removeCourses, setCourse, sortClasses, spread } from './edit.ts';
 import { Field } from './Field.tsx';
+import { fillIn } from './share.ts';
 import type { State, Store } from './store.ts';
-import type { Course } from './types.ts';
+import { Wishes } from './Wishes.tsx';
 
-const split = (text: string) => text.split(/\s*[+,]\s*/).filter(Boolean);
+const VIEWS = { hepsi: 'Bütün sınıflar', tek: 'Tek sınıf', zaman: 'Ders zamanı' } as const;
 
 export function Courses({ store, state, open }: { store: Store; state: State; open: number }) {
   const { okul: school } = state.doc;
   const wanted = location.hash.includes('/') ? school.dersler[open] : undefined;
   const [group, setGroup] = useState('');
+  const [view, setView] = useState<keyof typeof VIEWS>(wanted ? 'tek' : 'hepsi');
   const [pasting, setPasting] = useState(false);
   const target = useRef<HTMLTableRowElement>(null);
 
   // Başka sayfadan bir derse gelindiyse onun sınıfı açılır.
   useEffect(() => {
     if (!wanted) return;
+    setView('tek');
     setGroup(wanted.siniflar[0] ?? '');
     requestAnimationFrame(() => {
       target.current?.scrollIntoView({ block: 'center' });
@@ -33,24 +37,18 @@ export function Courses({ store, state, open }: { store: Store; state: State; op
 
   return (
     <section className="dersler">
-      <datalist id="ders-adlari">
-        {[...new Set(school.dersler.map((course) => course.ad))].map((name) => (
-          <option key={name} value={name} />
-        ))}
-      </datalist>
-      <datalist id="ogretmen-adlari">
-        {school.ogretmenler.map(({ ad }) => (
-          <option key={ad} value={ad} />
-        ))}
-      </datalist>
-      <datalist id="derslik-adlari">
-        {school.derslikler.map(({ ad }) => (
-          <option key={ad} value={ad} />
-        ))}
-      </datalist>
-
       <div className="serit">
         {groups.length > 0 && (
+          <fieldset className="ikili" aria-label="Görünüm">
+            {(Object.keys(VIEWS) as (keyof typeof VIEWS)[]).map((key) => (
+              <label key={key}>
+                <input type="radio" name="gorunum" checked={view === key} onChange={() => setView(key)} />
+                {VIEWS[key]}
+              </label>
+            ))}
+          </fieldset>
+        )}
+        {groups.length > 0 && view === 'tek' && (
           <label>
             Sınıf{' '}
             <select value={shown} onChange={(event) => setGroup(event.target.value)}>
@@ -60,129 +58,126 @@ export function Courses({ store, state, open }: { store: Store; state: State; op
             </select>
           </label>
         )}
-        <p className={total > room ? 'hata durum' : 'durum'}>{groups.length > 0 && `${total} saat ders, ${room} saat yer var.`}</p>
+        <p className={view === 'tek' && total > room ? 'hata durum' : 'durum'}>
+          {groups.length === 0 ? 'Listeyi yapıştır ya da Okul sekmesinden sınıfları aç.' : view === 'hepsi' ? 'Her kutu o sınıfın o dersten haftalık saati. Boş kutuya saat yazınca ders eklenir, silince kalkar.' : view === 'zaman' ? 'Bir ders sabah mı olsun, öğleden sonra mı? İstemiyorsan dokunma.' : `${total} saat ders, ${room} saat yer var.`}
+        </p>
         <button type="button" className={groups.length === 0 ? 'ana' : undefined} onClick={() => setPasting(true)}>
           Excel’den yapıştır
         </button>
       </div>
 
-      <div className="tablo-kap">
-        <table className="tablo">
-          <thead>
-            <tr>
-              <th scope="col">Sınıf</th>
-              <th scope="col">Ders</th>
-              <th scope="col">Öğretmen</th>
-              <th scope="col">Saat</th>
-              <th scope="col">Derslik</th>
-              <td />
-            </tr>
-          </thead>
-          <tbody>
-            {list.map(({ course, id }) => (
-              <CourseRow
-                key={id}
-                course={course}
-                rowRef={course === wanted ? target : undefined}
-                save={(next) => store.edit((doc) => setCourse(doc, id, next))}
-                remove={() => store.edit((doc) => removeCourses(doc, (other) => other === course))}
-              />
-            ))}
-          </tbody>
-          <tfoot>
-            <NewCourse key={shown} group={shown} add={(course) => {
-              store.edit((doc) => addCourses(doc, [course]));
-              setGroup(course.siniflar[0]!);
-            }} />
-          </tfoot>
-        </table>
-      </div>
-      <p className="not">
-        Saat sütunu dersin bloklara bölünüşüdür: 2+2+1 yazarsan üç ayrı güne iki, iki ve bir saat konur. Yalnızca 5 yazarsan böyle bölünür. Ortak
-        ders için sınıfları, birlikte girilen ders için öğretmenleri + ile ayır.
-      </p>
+      {view === 'hepsi' && groups.length > 0 ? (
+        <Matrix store={store} state={state} />
+      ) : view === 'zaman' && groups.length > 0 ? (
+        <Wishes store={store} school={school} />
+      ) : (
+        <>
+          <CourseTable store={store} doc={state.doc} name={shown} courses={list} target={wanted && open} targetRef={target} />
+          <p className="not">
+            Günlere bölünüşü 2+2+1 ise ders üç ayrı güne iki, iki ve bir saat olarak konur. Ortak ders için sınıfları, aynı saatte iki gruba
+            ayrılan ders için öğretmenleri + ile ayır.
+          </p>
+        </>
+      )}
       {pasting && <Paste store={store} close={() => setPasting(false)} />}
     </section>
   );
 }
 
-const readClasses = (text: string) => (split(text).length > 0 ? null : 'Sınıf boş olamaz');
-const readBlocks = (text: string) => (parseBlocks(text) ? null : '5 ya da 2+2+1 gibi yaz');
+/** Satırlar dersler, sütunlar sınıflar. */
+function Matrix({ store, state }: { store: Store; state: State }) {
+  const { okul: school } = state.doc;
+  const [extra, setExtra] = useState<string[]>([]);
+  const names = [...new Set([...school.dersler.map((course) => course.ad), ...extra])];
+  const cells = new Map<string, number[]>();
+  school.dersler.forEach((course, id) => {
+    for (const name of course.siniflar) {
+      const key = `${name}|${course.ad}`;
+      cells.set(key, [...(cells.get(key) ?? []), id]);
+    }
+  });
+  const hoursOf = (ids: number[] = []) => ids.reduce((sum, id) => sum + courseHours(school.dersler[id]!), 0);
 
-interface RowProps {
-  course: Course;
-  rowRef?: React.Ref<HTMLTableRowElement>;
-  save: (course: Course) => void;
-  remove: () => void;
-}
-
-function CourseRow({ course, rowRef, save, remove }: RowProps) {
-  const set = (change: Partial<Course>) => save({ ...course, ...change });
-  return (
-    <tr ref={rowRef}>
-      <td>
-        <Field aria-label="Sınıf" size={8} value={course.siniflar.join('+')} save={(text) => readClasses(text) ?? set({ siniflar: split(text) })} />
-      </td>
-      <td>
-        <Field aria-label="Ders" list="ders-adlari" value={course.ad} save={(ad) => (ad ? set({ ad }) : 'Ders adı boş olamaz')} />
-      </td>
-      <td>
-        <Field aria-label="Öğretmen" list="ogretmen-adlari" value={course.ogretmenler.join(' + ')} save={(text) => set({ ogretmenler: split(text) })} />
-      </td>
-      <td>
-        <Field aria-label="Saat" size={8} value={course.dagilim.join('+')} save={(text) => readBlocks(text) ?? set({ dagilim: parseBlocks(text)! })} />
-      </td>
-      <td>
-        <Field aria-label="Derslik" list="derslik-adlari" value={course.derslik ?? ''} save={(text) => set({ derslik: text || undefined })} />
-      </td>
-      <td>
-        <button type="button" onClick={remove} aria-label={`${course.ad} dersini sil`}>
-          Sil
-        </button>
-      </td>
-    </tr>
-  );
-}
-
-function NewCourse({ group, add }: { group: string; add: (course: Course) => void }) {
-  const [problem, setProblem] = useState('');
-  const row = useRef<HTMLTableRowElement>(null);
-  const submit = () => {
-    const inputs = [...row.current!.querySelectorAll('input')];
-    const [classes = '', ad = '', teachers = '', hours = '', room = ''] = inputs.map((input) => input.value.trim().replace(/\s+/g, ' '));
-    const missing = readClasses(classes) ?? (ad ? readBlocks(hours) : 'Ders adı boş olamaz');
-    setProblem(missing ?? '');
-    if (missing) return;
-    add({ ad, siniflar: split(classes), ogretmenler: split(teachers), dagilim: parseBlocks(hours)!, ...(room && { derslik: room }) });
-    for (const input of inputs.slice(1)) input.value = '';
-    inputs[1]!.focus();
+  const save = (sinif: string, ad: string, ids: number[], text: string): string | void => {
+    const hours = text === '' ? 0 : Number(text);
+    if (!Number.isInteger(hours) || hours < 0 || hours > 40) return 'Sayı yaz';
+    if (ids.length > 1) return 'Bu ders birkaç öğretmene bölünmüş, sınıfın sayfasından değiştir';
+    const dagilim = spread(hours, school.gunler.length);
+    const problem = blockProblem(school, dagilim);
+    if (problem) return problem;
+    const old = ids[0] === undefined ? undefined : school.dersler[ids[0]]!;
+    store.edit((doc) => {
+      if (!old) return hours > 0 ? fillIn(addCourses(doc, [{ ad, siniflar: [sinif], ogretmenler: [], dagilim }])).doc : doc;
+      if (hours > 0) return setCourse(doc, ids[0]!, { ...old, dagilim });
+      const siniflar = old.siniflar.filter((name) => name !== sinif);
+      return siniflar.length > 0 ? setCourse(doc, ids[0]!, { ...old, siniflar }) : removeCourses(doc, (course) => course === old);
+    });
   };
-  const cell = (label: string, props?: React.InputHTMLAttributes<HTMLInputElement>) => (
-    <td>
-      <input aria-label={`Yeni dersin ${label}`} onKeyDown={(event) => event.key === 'Enter' && submit()} {...props} />
-    </td>
-  );
+
   return (
     <>
-      <tr ref={row}>
-        {cell('sınıfı', { size: 8, defaultValue: group, placeholder: '9-A' })}
-        {cell('adı', { list: 'ders-adlari', placeholder: 'Yeni ders' })}
-        {cell('öğretmeni', { list: 'ogretmen-adlari' })}
-        {cell('saati', { size: 8, placeholder: '2+2' })}
-        {cell('dersliği', { list: 'derslik-adlari' })}
-        <td>
-          <button type="button" onClick={submit}>
-            Ekle
-          </button>
-        </td>
-      </tr>
-      {problem && (
-        <tr>
-          <td colSpan={6} className="hata" role="alert">
-            {problem}
-          </td>
-        </tr>
-      )}
+      <div className="matris-kap">
+        <table className="matris">
+          <thead>
+            <tr>
+              <th scope="col">Ders</th>
+              {school.siniflar.map(({ ad }, at) => (
+                <th key={ad} scope="col">
+                  <a href={`#siniflar/${at}`}>{ad}</a>
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {names.map((ad) => (
+              <tr key={ad}>
+                <th scope="row">{ad}</th>
+                {school.siniflar.map((item) => {
+                  const ids = cells.get(`${item.ad}|${ad}`) ?? [];
+                  const none = ids.some((id) => school.dersler[id]!.ogretmenler.length === 0);
+                  return (
+                    <td key={item.ad} data-bos={none ? '' : undefined} title={none ? 'Öğretmeni yok' : undefined}>
+                      <Field
+                        inputMode="numeric"
+                        aria-label={`${item.ad} ${ad}`}
+                        value={ids.length > 0 ? String(hoursOf(ids)) : ''}
+                        save={(text) => save(item.ad, ad, ids, text)}
+                      />
+                    </td>
+                  );
+                })}
+              </tr>
+            ))}
+          </tbody>
+          <tfoot>
+            <tr>
+              <th scope="row">Toplam / yer</th>
+              {school.siniflar.map((item) => {
+                const total = school.dersler.reduce((sum, course) => sum + (course.siniflar.includes(item.ad) ? courseHours(course) : 0), 0);
+                const room = school.gunler.length * school.saat - (item.kapali?.length ?? 0);
+                return (
+                  <td key={item.ad} className={total > room ? 'hata' : undefined}>
+                    {total}/{room}
+                  </td>
+                );
+              })}
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+      <form
+        className="satir"
+        onSubmit={(event) => {
+          event.preventDefault();
+          const box = event.currentTarget.elements.namedItem('yeni') as HTMLInputElement;
+          const ad = box.value.trim().replace(/\s+/g, ' ');
+          if (ad && !names.includes(ad)) setExtra([...extra, ad]);
+          box.value = '';
+        }}
+      >
+        <input name="yeni" aria-label="Yeni dersin adı" placeholder="Yeni dersin adı" />
+        <button type="submit">Satır ekle</button>
+      </form>
     </>
   );
 }
@@ -199,9 +194,12 @@ function Paste({ store, close }: { store: Store; close: () => void }) {
 
   const insert = () => {
     store.edit((doc) => {
-      const base = replace ? removeCourses(doc, () => true) : doc;
-      const next = addCourses(base, courses);
-      return { ...next, okul: sortClasses(next.okul) };
+      const next = addCourses(replace ? removeCourses(doc, () => true) : doc, courses);
+      const teachers = new Set(courses.flatMap((course) => course.ogretmenler));
+      const okul = replace
+        ? { ...next.okul, siniflar: next.okul.siniflar.filter(({ ad }) => classes.has(ad)), ogretmenler: next.okul.ogretmenler.filter(({ ad }) => teachers.has(ad)) }
+        : next.okul;
+      return { ...next, okul: sortClasses(okul) };
     });
     close();
   };
@@ -229,7 +227,7 @@ function Paste({ store, close }: { store: Store; close: () => void }) {
       )}
       <label className="kutu">
         <input type="checkbox" checked={replace} onChange={(event) => setReplace(event.target.checked)} />
-        Var olan dersleri sil, yerine bunları koy
+        Var olan dersleri sil, yerine bunları koy. Listede olmayan sınıflar ve öğretmenler de silinir
       </label>
       <div className="dugmeler">
         <button type="button" className="ana" disabled={courses.length === 0} onClick={insert}>

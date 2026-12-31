@@ -4,7 +4,7 @@ use cizelge::check::{Rule, faults, violations};
 use cizelge::explain::Explanation;
 use cizelge::generate;
 use cizelge::rng::Rng;
-use cizelge::school::{ClassFile, CourseFile, Placement, RoomFile, School, SchoolFile, TeacherFile};
+use cizelge::school::{ClassFile, CourseFile, Placement, RoomFile, School, SchoolFile, TeacherFile, When, Wish};
 use cizelge::search::{Search, State};
 
 fn small(rng: &mut Rng) -> SchoolFile {
@@ -17,14 +17,12 @@ fn small(rng: &mut Rng) -> SchoolFile {
         days: (0..days).map(|day| format!("{}. gün", day + 1)).collect(),
         hours,
         lunch: rng.chance(40).then_some(2),
-        classes: Vec::new(),
-        teachers: Vec::new(),
         rooms: vec![RoomFile { name: "salon".into(), count: 1 }],
-        courses: Vec::new(),
+        ..SchoolFile::default()
     };
     for id in 0..classes {
         let percent = [0, 0, 20][rng.below(3)];
-        file.classes.push(ClassFile { name: format!("S{id}"), closed: some(rng, percent) });
+        file.classes.push(ClassFile { name: format!("S{id}"), closed: some(rng, percent), ..ClassFile::default() });
     }
     for id in 0..teachers {
         let percent = [0, 20, 40][rng.below(3)];
@@ -34,6 +32,7 @@ fn small(rng: &mut Rng) -> SchoolFile {
             avoided: some(rng, 15),
             free_days: usize::from(rng.chance(20)),
             daily: rng.chance(20).then(|| 1 + rng.below(2)),
+            ..TeacherFile::default()
         });
     }
     let mut blocks = 0;
@@ -54,6 +53,16 @@ fn small(rng: &mut Rng) -> SchoolFile {
             room: rng.chance(25).then(|| "salon".into()),
             blocks: own,
         });
+    }
+    for course in &file.courses {
+        let wish = match rng.below(8) {
+            0 => Wish::When(When::Morning),
+            1 => Wish::When(When::Afternoon),
+            2 => Wish::When(When::Edges),
+            3 => Wish::Except(some(rng, 30)),
+            _ => continue,
+        };
+        file.wishes.insert(course.name.clone(), wish);
     }
     file
 }

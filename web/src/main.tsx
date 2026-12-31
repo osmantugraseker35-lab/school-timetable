@@ -7,8 +7,9 @@ import { createRoot } from 'react-dom/client';
 import exampleText from '../../ornekler/lise.json?raw';
 import { App } from './App.tsx';
 import wasmUrl from './cizelge.wasm?url';
-import { readDoc } from './edit.ts';
+import { emptyDoc, readDoc } from './edit.ts';
 import { Engine } from './engine.ts';
+import { Shelf } from './kayit.ts';
 import { Store } from './store.ts';
 import type { Doc } from './types.ts';
 
@@ -16,10 +17,29 @@ const KEY = 'cizelge';
 const root = document.getElementById('kok')!;
 const example = readDoc(exampleText);
 
+/** Sayfanın ilk sürümündeki örnek okul mu? Öğretmen saatleri dengesizdi, elle değiştirilmemişse yenisi açılır. */
+function isOldExample({ okul }: Doc): boolean {
+  let hash = 0x811c9dc5;
+  for (const char of okul.dersler.map((course) => [course.ad, course.siniflar, course.ogretmenler, course.dagilim].join()).join('|')) {
+    hash = Math.imul(hash ^ char.codePointAt(0)!, 0x1000193) >>> 0;
+  }
+  return hash === 2797272030;
+}
+
+/** Depolama kapalıysa ona dokunmak bile hata atar. */
+function storage(): Storage | null {
+  try {
+    return localStorage;
+  } catch {
+    return null;
+  }
+}
+
 function saved(): Doc | null {
   try {
     const text = localStorage.getItem(KEY);
-    return text ? readDoc(text) : null;
+    const doc = text ? readDoc(text) : null;
+    return doc && isOldExample(doc) ? null : doc;
   } catch {
     return null;
   }
@@ -27,9 +47,7 @@ function saved(): Doc | null {
 
 try {
   const engine = await Engine.load(wasmUrl);
-  const own = saved();
-  const store = new Store(engine, own ?? example, () => new Worker(new URL('./worker.ts', import.meta.url), { type: 'module' }));
-  if (!own) store.solve();
+  const store = new Store(engine, saved() ?? emptyDoc, () => new Worker(new URL('./worker.ts', import.meta.url), { type: 'module' }));
 
   let written = store.get().doc;
   const save = () => {
@@ -53,7 +71,7 @@ try {
     console.error(error);
     document.body.textContent = 'Sayfada bir hata oldu. Verin kayıtlı, sayfayı yenileyince geri gelir.';
   };
-  createRoot(root, { onUncaughtError }).render(<App store={store} example={example} />);
+  createRoot(root, { onUncaughtError }).render(<App store={store} shelf={new Shelf(storage())} example={example} />);
 } catch (error) {
   root.textContent = `Sayfa açılamadı. ${error instanceof Error ? error.message : error}`;
 }

@@ -1,7 +1,24 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { addCourses, emptyDoc, parseBlocks, parsePasted, readDoc, removeCourses, rename, resize, setCourse, spread } from '../src/edit.ts';
+import {
+  addCourses,
+  blockProblem,
+  dayCounts,
+  emptyDoc,
+  fewerHours,
+  moreHours,
+  parseBlocks,
+  parsePasted,
+  readDoc,
+  removeCourses,
+  removePerson,
+  rename,
+  resize,
+  setCourse,
+  setDays,
+  spread,
+} from '../src/edit.ts';
 import type { Doc } from '../src/types.ts';
 
 const doc: Doc = {
@@ -19,8 +36,18 @@ const doc: Doc = {
 };
 
 test('saat dağılımı', () => {
-  assert.deepEqual([1, 2, 3, 5, 6].map(spread), [[1], [2], [2, 1], [2, 2, 1], [2, 2, 2]]);
-  assert.deepEqual(['5', '2+2+1', ' 3 + 1 ', '0', 'iki', ''].map(parseBlocks), [[2, 2, 1], [2, 2, 1], [3, 1], null, null, null]);
+  assert.deepEqual([1, 2, 3, 5, 6, 12, 20].map((hours) => spread(hours)), [[1], [2], [2, 1], [2, 2, 1], [2, 2, 2], [3, 3, 2, 2, 2], [4, 4, 4, 4, 4]]);
+  assert.deepEqual(spread(6, 2), [3, 3]);
+  assert.deepEqual(['5', '2+2+1', ' 3 + 1 ', '0', 'iki', ''].map((text) => parseBlocks(text)), [[2, 2, 1], [2, 2, 1], [3, 1], null, null, null]);
+});
+
+test('saat artırıp azaltma', () => {
+  assert.deepEqual([[2, 2, 1], [2, 2], [2, 2, 2], [4, 4, 4, 4, 4]].map((blocks) => moreHours(blocks, 5)), [[2, 2, 2], [2, 2, 1], [2, 2, 2, 1], [5, 4, 4, 4, 4]]);
+  assert.deepEqual(moreHours([2, 2], 2), [3, 2]);
+  assert.deepEqual([[2, 2, 1], [2, 2], [2], [1]].map(fewerHours), [[2, 2], [2, 1], [1], [1]]);
+  assert.match(blockProblem(doc.okul, [5])!, /en çok 4 saat/);
+  assert.match(blockProblem(doc.okul, [1, 1, 1, 1, 1, 1])!, /5 gün/);
+  assert.equal(blockProblem(doc.okul, [4, 2]), null);
 });
 
 test('derslerde geçen adlar listelere eklenir', () => {
@@ -38,10 +65,46 @@ test('ders silinince ötekilerin programdaki numarası kayar', () => {
   ]);
 });
 
-test('yalnızca blokları değişen dersin yeri silinir', () => {
+test('saati değişen dersin uyan yerleri kalır', () => {
   const history = doc.okul.dersler[1]!;
+  const places = (dagilim: number[]) => setCourse(doc, 1, { ...history, dagilim }).program.filter((block) => block.ders === 1);
   assert.equal(setCourse(doc, 1, { ...history, dagilim: [1, 2] }).program, doc.program);
-  assert.deepEqual(setCourse(doc, 1, { ...history, dagilim: [1, 1, 1] }).program.map((block) => block.ders), [0, 2]);
+  assert.deepEqual(places([2, 2]), [{ ders: 1, yer: 9, boy: 2, kilitli: true }]);
+  assert.deepEqual(places([1, 1]), [{ ders: 1, yer: 9, boy: 1, kilitli: true }, { ders: 1, yer: 39, boy: 1 }]);
+  assert.deepEqual(places([3]), []);
+});
+
+test('sınıf dersleriyle silinir, öğretmenin dersleri öğretmensiz kalır', () => {
+  const noClass = removePerson(doc, 'siniflar', '9-A');
+  assert.deepEqual(noClass.okul.dersler.map((course) => [course.ad, course.siniflar]), [['Koro', ['9-B']]]);
+  assert.deepEqual(noClass.program, [{ ders: 0, yer: 7, boy: 1 }]);
+  const noTeacher = removePerson(doc, 'ogretmenler', 'Bora Taş');
+  assert.deepEqual(noTeacher.okul.dersler.map((course) => course.ogretmenler), [['Işık Kara'], [], []]);
+  assert.equal(noTeacher.program, doc.program);
+});
+
+test('gün gün ders sayısı sınıfa göre değişir', () => {
+  const only = (ad: string) => (item: { ad: string }) => item.ad === ad;
+  const shorter = setDays(doc, only('9-A'), [8, 8, 8, 8, 6]);
+  assert.equal(shorter.okul.saat, 8);
+  assert.deepEqual(shorter.okul.siniflar[0]!.kapali, [38, 39]);
+  assert.deepEqual(shorter.okul.siniflar[1]!.kapali, []);
+
+  const longer = setDays(doc, only('9-B'), [9, 8, 8, 8, 8]);
+  assert.equal(longer.okul.saat, 9);
+  assert.deepEqual(longer.okul.siniflar.map((item) => dayCounts(longer.okul, item)), [[8, 8, 8, 8, 8], [9, 8, 8, 8, 8]]);
+  assert.deepEqual(longer.program.map((block) => block.yer), [0, 10, 43, 7]);
+  assert.equal(longer.okul.zil!.length, 9);
+
+  const back = setDays(longer, () => true, [7, 7, 7, 7, 7]);
+  assert.equal(back.okul.saat, 7);
+  assert.deepEqual(back.okul.siniflar.map((item) => item.kapali), [[], []]);
+});
+
+test('gün kısalırken aradaki kapalı saat yerinde kalır', () => {
+  const closed = { ...doc, okul: { ...doc.okul, siniflar: [{ ad: '9-A', kapali: [2, 7] }, { ad: '9-B' }] } };
+  assert.deepEqual(setDays(closed, (item) => item.ad === '9-A', [6, 8, 8, 8, 8]).okul.siniflar[0]!.kapali, [2, 6, 7]);
+  assert.deepEqual(setDays(closed, (item) => item.ad === '9-A', [8, 8, 8, 8, 8]).okul.siniflar[0]!.kapali, [2]);
 });
 
 test('ad değişince dersler de değişir', () => {

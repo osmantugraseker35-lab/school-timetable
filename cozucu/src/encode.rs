@@ -190,6 +190,12 @@ impl Encoding {
                     made.solver.add_at_most(&lits, teachers.len());
                 }
             }
+            for &(block, lit) in &made.starts {
+                let hours = school.courses[block.course].unwanted(&block) as u32;
+                if hours > 0 {
+                    costs.push((lit, hours * Faults::MISPLACED));
+                }
+            }
             made.stay(school, before, &mut costs);
             let most = costs.iter().map(|&(_, weight)| u64::from(weight)).sum();
             made.objective = made.solver.add_sum(costs, most);

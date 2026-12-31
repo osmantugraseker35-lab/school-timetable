@@ -1,27 +1,37 @@
 import { useState } from 'react';
 
 import { courseName, slotName } from './edit.ts';
-import { isClosed, verdict } from './Sheet.tsx';
+import { verdict } from './Sheet.tsx';
 import { placeAt } from './sheet.ts';
-import type { Doc, Place } from './types.ts';
+import type { Doc, Place, Violation } from './types.ts';
+import { warnings } from './uyari.ts';
+import { shortDays } from './Week.tsx';
 
 interface Props {
   doc: Doc;
   at: number;
   places: Place[];
+  violations: Violation[];
   busy: boolean;
   move: (slot: number) => void;
   lock: () => void;
   close: () => void;
 }
 
-const shortDays: Record<string, string> = { Pazartesi: 'Pzt', Salı: 'Sal', Çarşamba: 'Çar', Perşembe: 'Per', Cuma: 'Cum', Cumartesi: 'Cmt', Pazar: 'Paz' };
-
 /** Seçili bloğun bilgisi ve haftada nerelere konabileceği. */
-export function Inspector({ doc: { okul: school, program }, at, places, busy, move, lock, close }: Props) {
+export function Inspector({ doc: { okul: school, program }, at, places, violations, busy, move, lock, close }: Props) {
   const [shown, setShown] = useState<number | null>(null);
   const block = program[at]!;
   const course = school.dersler[block.ders]!;
+  const own = warnings(
+    { okul: school, program },
+    violations.filter(({ tur, no, yer }) => {
+      if (yer === null || yer < block.yer || yer >= block.yer + block.boy) return false;
+      if (/^ogretmen/.test(tur)) return course.ogretmenler.includes(school.ogretmenler[no]!.ad);
+      if (/^sinif/.test(tur)) return course.siniflar.includes(school.siniflar[no]!.ad);
+      return tur === 'derslik' && course.derslik === school.derslikler[no]!.ad;
+    }),
+  );
   const place = shown === null ? undefined : placeAt(places, shown, block.boy);
   const others = (slot: number) =>
     program.flatMap((other, id) => {
@@ -42,6 +52,11 @@ export function Inspector({ doc: { okul: school, program }, at, places, busy, mo
           {slotName(school, block.yer)}
           {block.boy > 1 && `, ${block.boy} saat`}
         </p>
+        {own.map((line) => (
+          <p key={line} className="hata">
+            {line}
+          </p>
+        ))}
         <div className="dugmeler">
           <button type="button" onClick={lock} disabled={busy} aria-pressed={block.kilitli ?? false}>
             {block.kilitli ? 'Kilidi aç' : 'Yerine kilitle'}
@@ -59,15 +74,15 @@ export function Inspector({ doc: { okul: school, program }, at, places, busy, mo
               <th scope="row">{shortDays[day] ?? day}</th>
               {Array.from({ length: school.saat }, (_, hour) => {
                 const slot = row * school.saat + hour;
-                const own = slot >= block.yer && slot < block.yer + block.boy;
+                const current = slot >= block.yer && slot < block.yer + block.boy;
                 const here = placeAt(places, slot, block.boy);
-                const kind = own ? 'burada' : !here || isClosed(here) ? 'olmaz' : here.engeller.length > 0 ? 'zor' : 'bos';
+                const kind = current ? 'burada' : !here ? 'olmaz' : here.engeller.length > 0 ? 'zor' : 'bos';
                 return (
                   <td key={hour}>
                     <button
                       type="button"
                       data-durum={kind}
-                      disabled={busy || kind === 'olmaz' || own}
+                      disabled={busy || kind === 'olmaz' || current}
                       aria-label={here ? `${slotName(school, here.yer)}, ${verdict(here)}` : slotName(school, slot)}
                       onClick={() => here && move(here.yer)}
                       onPointerEnter={() => setShown(slot)}

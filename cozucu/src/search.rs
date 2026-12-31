@@ -140,6 +140,12 @@ impl Search {
             teachers.extend(std::iter::repeat_n(id, cost as usize));
         }
         let mut classes: Vec<usize> = (0..school.classes.len()).collect();
+        for block in &self.table {
+            let course = &school.courses[block.course];
+            let cost = course.unwanted(block) * Faults::MISPLACED as usize;
+            course.teachers.iter().for_each(|&teacher| teachers.extend(std::iter::repeat_n(teacher, cost)));
+            course.classes.iter().for_each(|&class| classes.extend(std::iter::repeat_n(class, cost)));
+        }
         if !self.before.is_empty() {
             for block in self.table.iter().filter(|block| !self.before.iter().any(|old| old.same_place(block))) {
                 let course = &school.courses[block.course];

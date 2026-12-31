@@ -1,18 +1,28 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { flushSync } from 'react-dom';
 
+import { Reminder } from './Bar.tsx';
+import type { List, Who } from './cikti.ts';
 import { Courses } from './Courses.tsx';
-import { emptyDoc, readDoc } from './edit.ts';
-import { download, toCsv } from './export.ts';
+import { Cover } from './Cover.tsx';
+import { Duties } from './Duties.tsx';
+import { download, downloadPictures, listPicture, pictures, toCsv } from './export.ts';
+import { type Files, useFiles } from './Files.tsx';
+import { Help } from './Help.tsx';
+import { isEmpty, type Shelf } from './kayit.ts';
+import { Output } from './Output.tsx';
 import { People } from './People.tsx';
-import { PrintSheets } from './Print.tsx';
+import { PrintPictures } from './Print.tsx';
 import { Program } from './Program.tsx';
 import { SchoolSettings } from './Settings.tsx';
+import { crowded, makeRoom, splitMore, uneven } from './setup.ts';
 import type { Side } from './sheet.ts';
 import type { Store } from './store.ts';
 import type { Doc } from './types.ts';
+import { Welcome } from './Welcome.tsx';
 
-const TABS = { program: 'Program', dersler: 'Dersler', ogretmenler: 'Öğretmenler', siniflar: 'Sınıflar', okul: 'Okul' } as const;
+/** Soldan sağa işin yapıldığı sırada. */
+const TABS = { okul: 'Okul', siniflar: 'Sınıflar', ogretmenler: 'Öğretmenler', dersler: 'Dersler', program: 'Program', nobet: 'Nöbet', gelmeyen: 'Gelmeyen', yardim: 'Yardım' } as const;
 type Tab = keyof typeof TABS;
 
 /** Adres `#ogretmenler/3` gibi: sekme ve o sekmede açık olan satır. */
@@ -28,36 +38,91 @@ function useRoute(): [Tab, number] {
   return [tab in TABS ? (tab as Tab) : 'program', Number(item) || 0];
 }
 
-export function App({ store, example }: { store: Store; example: Doc }) {
+const SIDE = 'cizelge-satir';
+
+function savedSide(): Side {
+  try {
+    return localStorage.getItem(SIDE) === 'siniflar' ? 'siniflar' : 'ogretmenler';
+  } catch {
+    return 'ogretmenler';
+  }
+}
+
+export function App({ store, shelf, example }: { store: Store; shelf: Shelf; example: Doc }) {
   const state = useSyncExternalStore(store.subscribe, store.get);
   const [tab, item] = useRoute();
-  const [side, setSide] = useState<Side>('ogretmenler');
-  const [printing, setPrinting] = useState<Side | null>(null);
+  const [side, setSide] = useState(savedSide);
+  const [printing, setPrinting] = useState<string[] | null>(null);
+  const [output, setOutput] = useState<Side | null>(null);
+  const files = useFiles(store, shelf, state.doc, example);
+  const { save, askOpen } = files;
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
-      if (!(event.ctrlKey || event.metaKey) || (event.target as Element).matches('input, textarea')) return;
+      if (!(event.ctrlKey || event.metaKey) || document.querySelector('dialog[open]')) return;
       const key = event.key.toLowerCase();
-      if (key === 'z' && !event.shiftKey) store.undo();
+      const typing = (event.target as Element).matches('input, textarea');
+      if (key === 's') {
+        // Yazılmakta olan kutu, değerini odaktan çıkınca bırakır.
+        (document.activeElement as HTMLElement | null)?.blur();
+        save();
+      } else if (key === 'o') askOpen();
+      else if (typing) return;
+      else if (key === 'z' && !event.shiftKey) store.undo();
       else if (key === 'y' || key === 'z') store.redo();
       else return;
       event.preventDefault();
     };
     addEventListener('keydown', onKey);
     return () => removeEventListener('keydown', onKey);
-  }, [store]);
+  }, [store, save, askOpen]);
 
-  const printOneByOne = (who: Side) => {
-    flushSync(() => setPrinting(who));
+  const printPictures = async (images: Uint8Array<ArrayBuffer>[]) => {
+    const urls = images.map((data) => URL.createObjectURL(new Blob([data], { type: 'image/png' })));
+    flushSync(() => setPrinting(urls));
+    await Promise.all([...document.querySelectorAll<HTMLImageElement>('.kagitlar img')].map((image) => image.decode()));
     print();
     setPrinting(null);
+    urls.forEach((url) => URL.revokeObjectURL(url));
   };
+  const printPeople = async (who: Who, names: string[]) => printPictures((await pictures(state.doc, who, names)).map(({ data }) => data));
+  const lists = {
+    save: async (list: List) => download(`${list.baslik}.png`, await listPicture(list), 'image/png'),
+    print: async (list: List) => printPictures([await listPicture(list)]),
+  };
+  const chooseSide = (next: Side) => {
+    setSide(next);
+    try {
+      localStorage.setItem(SIDE, next);
+    } catch {
+      // Depolama kapalıysa seçim yalnızca bu açılışta geçerli.
+    }
+  };
+
+  const empty = isEmpty(state.doc);
 
   return (
     <>
-      <div className="ekran" data-print={printing ? 'gizle' : undefined}>
+      <div
+        className="ekran"
+        data-print={printing ? 'gizle' : undefined}
+        onDragOver={(event) => event.dataTransfer.types.includes('Files') && event.preventDefault()}
+        onDrop={(event) => {
+          if (event.dataTransfer.files.length === 0) return;
+          event.preventDefault();
+          void files.openFile(event.dataTransfer.files[0]);
+        }}
+      >
         <header className="ust">
-          <h1>çizelge</h1>
+          <div className="acik-program">
+            <h1>çizelge</h1>
+            {!empty && (
+              <p role="status">
+                <b>{files.name ?? 'Adsız program'}</b>
+                <span>{files.dirty ? (files.name === null ? 'kaydedilmedi' : 'son değişiklikler kaydedilmedi') : 'kaydedildi'}</span>
+              </p>
+            )}
+          </div>
           <nav aria-label="Bölümler">
             {Object.entries(TABS).map(([key, label]) => (
               <a key={key} href={`#${key}`} aria-current={key === tab ? 'page' : undefined}>
@@ -66,40 +131,101 @@ export function App({ store, example }: { store: Store; example: Doc }) {
             ))}
           </nav>
           <div className="islemler">
+            <button type="button" className={files.dirty ? 'ana' : undefined} disabled={!files.dirty} title="Ctrl+S" onClick={save}>
+              Kaydet
+            </button>
+            <button type="button" title="Ctrl+O" onClick={askOpen}>
+              Aç
+            </button>
             <button type="button" disabled={!state.canUndo} onClick={() => store.undo()}>
               Geri al
             </button>
             <button type="button" disabled={!state.canRedo} onClick={() => store.redo()}>
               Yinele
             </button>
-            <FileMenu store={store} doc={state.doc} example={example} side={side} printOneByOne={printOneByOne} />
+            <FileMenu doc={state.doc} side={side} files={files} openOutput={() => setOutput(side)} />
           </div>
         </header>
         <main>
+          {files.error && (
+            <p className="uyari satir" role="alert">
+              <span>{files.error}</span>
+              <button type="button" onClick={files.clearError}>
+                Kapat
+              </button>
+            </p>
+          )}
           {state.invalid && <p className="uyari">Okulun verisinde sorun var: {state.invalid}</p>}
-          {tab === 'program' && <Program store={store} state={state} side={side} setSide={setSide} />}
+          {tab !== 'program' && tab !== 'yardim' && <Reminder store={store} state={state} />}
+          {tab !== 'yardim' && <Crowded store={store} doc={state.doc} />}
+          {tab === 'program' && empty && <Welcome example={files.startExample} open={askOpen} />}
+          {tab === 'yardim' && <Help />}
+          {tab === 'program' && !empty && <Program store={store} state={state} side={side} setSide={chooseSide} openOutput={() => setOutput(side)} />}
           {tab === 'dersler' && <Courses store={store} state={state} open={item} />}
-          {(tab === 'ogretmenler' || tab === 'siniflar') && <People key={tab} store={store} state={state} side={tab} selected={item} />}
+          {(tab === 'ogretmenler' || tab === 'siniflar') && (
+            <People
+              key={tab}
+              store={store}
+              state={state}
+              side={tab}
+              selected={item}
+              save={(name) => void downloadPictures(state.doc, tab, [name])}
+              print={(name) => void printPeople(tab, [name])}
+            />
+          )}
+          {tab === 'nobet' && <Duties store={store} state={state} {...lists} />}
+          {tab === 'gelmeyen' && <Cover doc={state.doc} {...lists} />}
           {tab === 'okul' && <SchoolSettings store={store} state={state} />}
         </main>
       </div>
-      {printing && <PrintSheets doc={state.doc} side={printing} />}
+      {files.dialogs}
+      {output && <Output store={store} doc={state.doc} first={output} print={printPeople} close={() => setOutput(null)} />}
+      {printing && <PrintPictures urls={printing} />}
     </>
   );
 }
 
-interface FileMenuProps {
-  store: Store;
-  doc: Doc;
-  example: Doc;
-  side: Side;
-  printOneByOne: (side: Side) => void;
+function Crowded({ store, doc }: { store: Store; doc: Doc }) {
+  const list = crowded(doc.okul);
+  const odd = uneven(doc.okul);
+  if (list.length === 0 && odd.length > 0) {
+    const names = odd.slice(0, 6).map((item) => item.ad);
+    return (
+      <p className="uyari satir">
+        <span>
+          {names.join(', ')}
+          {odd.length > names.length && ' ve ötekiler'}: haftası dolu ama dersleri hep ikişer saatlik, tek sayılı günler dolmaz.
+        </span>
+        <button type="button" onClick={() => store.edit((old) => splitMore(old))}>
+          Birkaç dersi böl
+        </button>
+      </p>
+    );
+  }
+  if (list.length === 0) return null;
+  const shown = list.slice(0, 4).map(({ ad, fazla }) => `${ad} (${fazla} saat fazla)`);
+  return (
+    <p className="uyari satir">
+      <span>
+        Dersleri haftaya sığmayan {list.length === 1 ? 'sınıf' : `${list.length} sınıf`} var: {shown.join(', ')}
+        {list.length > shown.length && ' ve ötekiler'}.
+      </span>
+      <button type="button" onClick={() => store.edit(makeRoom)}>
+        Bu sınıfların günlerini uzat
+      </button>
+    </p>
+  );
 }
 
-function FileMenu({ store, doc, example, side, printOneByOne }: FileMenuProps) {
+interface FileMenuProps {
+  doc: Doc;
+  side: Side;
+  files: Files;
+  openOutput: () => void;
+}
+
+function FileMenu({ doc, side, files, openOutput }: FileMenuProps) {
   const menu = useRef<HTMLDivElement>(null);
-  const picker = useRef<HTMLInputElement>(null);
-  const [error, setError] = useState('');
 
   const item = (label: string, run: () => void) => (
     <button
@@ -113,57 +239,29 @@ function FileMenu({ store, doc, example, side, printOneByOne }: FileMenuProps) {
     </button>
   );
 
-  const open = async (file: File | undefined) => {
-    if (!file) return;
-    try {
-      const next = readDoc(await file.text());
-      store.edit(() => next);
-      setError(store.get().invalid ?? '');
-    } catch (problem) {
-      setError(problem instanceof SyntaxError ? 'Bu dosya okunamadı, JSON değil.' : (problem as Error).message);
-    }
-  };
-
   return (
     <>
       <button type="button" className="dosya" popoverTarget="dosya-menu">
         Dosya
       </button>
       <div ref={menu} id="dosya-menu" popover="auto">
-        {item('Aç…', () => picker.current?.click())}
-        {item('Kaydet', () => download('cizelge.json', JSON.stringify(doc), 'application/json'))}
+        {item('Yeni program', files.startNew)}
+        {item('Başka adla kaydet', files.askName)}
+        <hr />
+        {item('Dosya olarak indir', files.toFile)}
+        {item('Bilgisayardaki dosyayı aç', files.pick)}
         {item(side === 'ogretmenler' ? 'Excel’e aktar (öğretmenler)' : 'Excel’e aktar (sınıflar)', () =>
           download('ders-programi.csv', toCsv(doc, side), 'text/csv'),
         )}
         <hr />
+        {item('Sınıf ve öğretmen programları (PNG, yazdır)', openOutput)}
         {item('Çarşaf listeyi yazdır', () => {
           location.hash = 'program';
           setTimeout(() => print());
         })}
-        {item('Sınıf programlarını yazdır', () => printOneByOne('siniflar'))}
-        {item('Öğretmen programlarını yazdır', () => printOneByOne('ogretmenler'))}
         <hr />
-        {item('Yeni okul', () => {
-          store.edit(() => emptyDoc);
-          location.hash = 'dersler';
-        })}
-        {item('Örnek okulu aç', () => {
-          store.edit(() => example);
-          location.hash = 'program';
-        })}
+        {item('Örnek okulu aç', files.startExample)}
       </div>
-      <input ref={picker} type="file" accept=".json,application/json" hidden onChange={(event) => {
-        void open(event.target.files?.[0]);
-        event.target.value = '';
-      }} />
-      {error && (
-        <p className="dosya-hata" role="alert">
-          {error}{' '}
-          <button type="button" onClick={() => setError('')}>
-            Kapat
-          </button>
-        </p>
-      )}
     </>
   );
 }

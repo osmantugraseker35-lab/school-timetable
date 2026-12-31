@@ -123,6 +123,9 @@ pub struct Faults {
     /// Öğretmenin istemediği saate konan dersler.
     #[serde(rename = "istenmeyen")]
     pub avoided: usize,
+    /// Derslerin istenmediği saatlere konan saatleri.
+    #[serde(rename = "dersYeri")]
+    pub misplaced: usize,
     /// Önceki programdan farklı yere konan bloklar.
     #[serde(rename = "tasinan")]
     pub moved: usize,
@@ -132,14 +135,21 @@ impl Faults {
     pub const GAP: u32 = 2;
     pub const LONE: u32 = 1;
     pub const AVOIDED: u32 = 3;
+    pub const MISPLACED: u32 = 2;
     /// Bir dersi oynatmak ancak on saatlik boşluğu kapatıyorsa değer.
     pub const MOVED: u32 = 20;
 
     pub fn cost(self) -> u64 {
-        [(self.gaps, Self::GAP), (self.lone, Self::LONE), (self.avoided, Self::AVOIDED), (self.moved, Self::MOVED)]
-            .iter()
-            .map(|&(count, weight)| count as u64 * u64::from(weight))
-            .sum()
+        [
+            (self.gaps, Self::GAP),
+            (self.lone, Self::LONE),
+            (self.avoided, Self::AVOIDED),
+            (self.misplaced, Self::MISPLACED),
+            (self.moved, Self::MOVED),
+        ]
+        .iter()
+        .map(|&(count, weight)| count as u64 * u64::from(weight))
+        .sum()
     }
 }
 
@@ -149,6 +159,7 @@ pub fn faults(school: &School, table: &[Placement], before: &[Placement]) -> Fau
     for teacher in 0..school.teachers.len() {
         faults = add(faults, teacher_faults(school, table, teacher));
     }
+    faults.misplaced = table.iter().map(|block| school.courses[block.course].unwanted(block)).sum();
     if !before.is_empty() {
         faults.moved = table.iter().filter(|block| !before.iter().any(|old| old.same_place(block))).count();
     }
@@ -170,5 +181,11 @@ pub fn teacher_faults(school: &School, table: &[Placement], teacher: usize) -> F
 }
 
 fn add(a: Faults, b: Faults) -> Faults {
-    Faults { gaps: a.gaps + b.gaps, lone: a.lone + b.lone, avoided: a.avoided + b.avoided, moved: a.moved + b.moved }
+    Faults {
+        gaps: a.gaps + b.gaps,
+        lone: a.lone + b.lone,
+        avoided: a.avoided + b.avoided,
+        misplaced: a.misplaced + b.misplaced,
+        moved: a.moved + b.moved,
+    }
 }
