@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 
 import type { Who } from './cikti.ts';
+import { t } from './dil.ts';
 import { downloadPictures, pictures } from './export.ts';
 import { Names } from './Settings.tsx';
 import type { Side } from './sheet.ts';
@@ -68,19 +69,19 @@ export function Output({ store, doc, first, print, close }: Props) {
 
   return (
     <dialog ref={dialog} className="cikti" onClose={close} aria-labelledby="cikti-baslik">
-      <h2 id="cikti-baslik">Program çıktısı</h2>
+      <h2 id="cikti-baslik">{t('Program çıktısı')}</h2>
       <Names store={store} school={doc.okul} />
       <div className="satir">
-        <fieldset className="ikili" aria-label="Kimin programı">
+        <fieldset className="ikili" aria-label={t('Kimin programı')}>
           {(['siniflar', 'ogretmenler', 'derslikler'] as const).filter((key) => key !== 'derslikler' || doc.okul.derslikler.length > 0).map((key) => (
             <label key={key}>
               <input type="radio" name="cikti-kim" checked={side === key} onChange={() => change(key)} />
-              {{ siniflar: 'Sınıflar', ogretmenler: 'Öğretmenler', derslikler: 'Derslikler' }[key]}
+              {{ siniflar: t('Sınıflar'), ogretmenler: t('Öğretmenler'), derslikler: t('Derslikler') }[key]}
             </label>
           ))}
         </fieldset>
         <button type="button" onClick={() => setChosen(new Set(chosen.size === names.length ? [] : names))}>
-          {chosen.size === names.length ? 'Seçimi kaldır' : 'Hepsini seç'}
+          {chosen.size === names.length ? t('Seçimi kaldır') : t('Hepsini seç')}
         </button>
       </div>
       <div className="cikti-ici">
@@ -94,17 +95,17 @@ export function Output({ store, doc, first, print, close }: Props) {
             </li>
           ))}
         </ul>
-        <div className="onizleme">{url && <img src={url} alt={`${shown} programının çıktısı`} />}</div>
+        <div className="onizleme">{url && <img src={url} alt={t('{0} programının çıktısı', shown!)} />}</div>
       </div>
       <div className="dugmeler">
         <button type="button" className="ana" disabled={!ready} onClick={() => void run((list) => downloadPictures(doc, side, list))}>
-          {chosen.size > 1 ? `${chosen.size} PNG indir (zip)` : 'PNG indir'}
+          {chosen.size > 1 ? t('{0} PNG indir (zip)', chosen.size) : t('PNG indir')}
         </button>
         <button type="button" disabled={!ready} onClick={() => void run((list) => print(side, list))}>
-          Yazdır
+          {t('Yazdır')}
         </button>
         <button type="button" onClick={close}>
-          Kapat
+          {t('Kapat')}
         </button>
       </div>
     </dialog>

@@ -1,4 +1,5 @@
 import { type List, officeOf, type Paper, today } from './cikti.ts';
+import { t } from './dil.ts';
 import { crc32, join } from './zip.ts';
 import glyphs from './harfler.json' with { type: 'json' };
 
@@ -148,14 +149,14 @@ export function draw(paper: Paper): Picture {
   const picture = new Picture(width, listTop + listRow * (paper.dersler.length + 1) + EDGE);
 
   if (paper.okul) picture.text(paper.okul, width / 2, 150, 38, { weight: 'kalin', align: 'orta', room: wide });
-  picture.text('Haftalık ders programı', EDGE, 250, 28);
+  picture.text(t('Haftalık ders programı'), EDGE, 250, 28);
   picture.text(`${paper.kim}:`, EDGE, 325, 28);
   picture.text(paper.ad, EDGE + widthOf(`${paper.kim}:  `, 28, 'normal'), 325, 46, { weight: 'kalin', room: 680 });
   const right = width - EDGE;
   picture.text(paper.tarih, right, 210, 26, { align: 'sag' });
   if (paper.mudur) {
     picture.text(paper.mudur, right, 320, 26, { align: 'sag', room: 420 });
-    picture.text('Okul Müdürü', right, 354, 24, { align: 'sag' });
+    picture.text(t('Okul Müdürü'), right, 354, 24, { align: 'sag' });
   }
 
   const dayWidth = 190;
@@ -198,7 +199,7 @@ export function draw(paper: Paper): Picture {
   paper.dersler.forEach((cells, at) => line(cells, listTop + (at + 1) * listRow + 4, 'normal'));
   const end = listTop + (paper.dersler.length + 1) * listRow;
   picture.rect(EDGE, end - 28, wide, 2, 0);
-  line(['Toplam', String(paper.toplam)], end + 6, 'kalin');
+  line([t('Toplam'), String(paper.toplam)], end + 6, 'kalin');
   return picture;
 }
 

@@ -1,6 +1,6 @@
-const uiEnglish = typeof document !== 'undefined' && document.documentElement.lang === 'en';
 import type { ReactNode } from 'react';
 
+import { t } from './dil.ts';
 import { courseHours } from './edit.ts';
 import { fillStaff } from './share.ts';
 import type { State, Store } from './store.ts';
@@ -9,26 +9,26 @@ import { warnings } from './uyari.ts';
 
 function faultText({ pencere, tekDers, istenmeyen, dersYeri }: Faults): string {
   const parts = [
-    pencere > 0 && (uiEnglish ? `Gaps between lessons: ${pencere}` : `iki ders arasında ${pencere} boş saat`),
-    tekDers > 0 && (uiEnglish ? `Days with a single lesson: ${tekDers}` : `tek ders için gelinen ${tekDers} gün`),
-    istenmeyen > 0 && (uiEnglish ? `Lessons in unwanted time slots: ${istenmeyen}` : `istenmeyen saate konmuş ${istenmeyen} ders`),
+    pencere > 0 && t('iki ders arasında {0} boş saat', pencere),
+    tekDers > 0 && t('tek ders için gelinen {0} gün', tekDers),
+    istenmeyen > 0 && t('istenmeyen saate konmuş {0} ders', istenmeyen),
   ].filter(Boolean);
-  const teachers = parts.length > 0 ? (uiEnglish ? `Teacher schedules — ${parts.join(", ")}.` : `Öğretmenlerde ${parts.join(', ')} var.`) : (uiEnglish ? "No teachers have gaps between lessons." : 'Hiçbir öğretmenin dersleri arasında boş saat yok.');
-  return dersYeri > 0 ? (uiEnglish ? `${teachers} Lesson periods outside preferred slots: ${dersYeri}.` : `${teachers} ${dersYeri} ders saati istediğin yere sığmadı.`) : teachers;
+  const teachers = parts.length > 0 ? t('Öğretmenlerde {0} var.', parts.join(', ')) : t('Hiçbir öğretmenin dersleri arasında boş saat yok.');
+  return dersYeri > 0 ? `${teachers} ${t('{0} ders saati istediğin yere sığmadı.', dersYeri)}` : teachers;
 }
 
 function statusText({ doc: { okul, program }, faults, violations, solving, outcome, moved }: State): string {
-  if (solving?.state === 'araniyor') return solving.repair ? (uiEnglish ? "Repairing…" : 'Düzeltiliyor…') : (uiEnglish ? "Building timetable…" : 'Program yapılıyor…');
-  if (solving?.repair) return (uiEnglish ? `Timetable repaired. Lessons moved: ${moved.size}. Trying to move fewer.` : `Düzeldi, ${moved.size} dersin yeri değişti. Daha azı deneniyor.`);
-  if (solving) return (uiEnglish ? `Timetable ready. Looking for improvements. ${faultText(faults)}` : `Program hazır, daha iyisi deneniyor. ${faultText(faults)}`);
-  if (outcome?.kind === 'error') return (uiEnglish ? `Error: ${outcome.message}` : `Bir hata oldu: ${outcome.message}`);
-  if (outcome?.kind === 'impossible') return (uiEnglish ? "These constraints prevent a valid timetable." : 'Bu haliyle program yapılamıyor.');
+  if (solving?.state === 'araniyor') return solving.repair ? t('Düzeltiliyor…') : t('Program yapılıyor…');
+  if (solving?.repair) return t('Düzeldi, {0} dersin yeri değişti. Daha azı deneniyor.', moved.size);
+  if (solving) return t('Program hazır, daha iyisi deneniyor. {0}', faultText(faults));
+  if (outcome?.kind === 'error') return t('Bir hata oldu: {0}', outcome.message);
+  if (outcome?.kind === 'impossible') return t('Bu haliyle program yapılamıyor.');
   const open = okul.dersler.reduce((sum, course) => sum + (course.ogretmenler.length === 0 ? courseHours(course) : 0), 0);
-  if (open > 0) return (uiEnglish ? `Unassigned teaching hours: ${open}.` : `${open} saat dersin öğretmeni yok.`);
-  if (program.length === 0) return (uiEnglish ? `Classes: ${okul.siniflar.length}. Teachers: ${okul.ogretmenler.length}. You can now build the timetable.` : `${okul.siniflar.length} sınıf ve ${okul.ogretmenler.length} öğretmen hazır. Sırada programı yapmak var.`);
-  if (violations.length > 0) return (uiEnglish ? "There are scheduling conflicts. Lessons remain where you placed them." : 'Programda sorun var. Dersler koyduğun yerde duruyor.');
-  if (outcome?.kind === 'done' && outcome.repaired) return (uiEnglish ? `Timetable repaired. Lessons moved: ${outcome.moved}.` : `Düzeldi, ${outcome.moved} dersin yeri değişti.`);
-  return (uiEnglish ? `Timetable ready. ${faultText(faults)}` : `Program hazır. ${faultText(faults)}`);
+  if (open > 0) return t('{0} saat dersin öğretmeni yok.', open);
+  if (program.length === 0) return t('{0} sınıf ve {1} öğretmen hazır. Sırada programı yapmak var.', okul.siniflar.length, okul.ogretmenler.length);
+  if (violations.length > 0) return t('Programda sorun var. Dersler koyduğun yerde duruyor.');
+  if (outcome?.kind === 'done' && outcome.repaired) return t('Düzeldi, {0} dersin yeri değişti.', outcome.moved);
+  return t('Program hazır. {0}', faultText(faults));
 }
 
 function Warnings({ state: { doc, violations }, folded }: { state: State; folded: boolean }) {
@@ -40,7 +40,7 @@ function Warnings({ state: { doc, violations }, folded }: { state: State; folded
       {open > 0 && <ul>{lines.slice(0, open).map(item)}</ul>}
       {lines.length > open && (
         <details>
-          <summary>{folded ? (uiEnglish ? `Warnings (${lines.length})` : `${lines.length} uyarı`) : (uiEnglish ? `More warnings (${lines.length - open})` : `${lines.length - open} uyarı daha`)}</summary>
+          <summary>{folded ? t('{0} uyarı', lines.length) : t('{0} uyarı daha', lines.length - open)}</summary>
           <ul>{lines.slice(open).map(item)}</ul>
         </details>
       )}
@@ -77,35 +77,35 @@ export function Bar({ store, state, before, after, folded = false }: BarProps) {
           {outcome?.kind === 'impossible' && !location.hash.startsWith('#program') && location.hash !== '' && (
             <>
               {' '}
-              <a href="#program">{uiEnglish ? "See why" : "Nedenini gör"}</a>
+              <a href="#program">{t('Nedenini gör')}</a>
             </>
           )}
         </p>
         <div className="eylem">
           {solving ? (
             <button type="button" className="ana" onClick={() => store.stop()}>
-              {solving.state === 'araniyor' ? (uiEnglish ? "Stop" : 'Durdur') : (uiEnglish ? "Keep this timetable" : 'Yeter, böyle kalsın')}
+              {solving.state === 'araniyor' ? t('Durdur') : t('Yeter, böyle kalsın')}
             </button>
           ) : (
             <>
               {open && (
                 <button type="button" className="ana" onClick={() => store.edit(fillStaff)}>
-                  {uiEnglish ? "Add teachers and assign courses" : "Öğretmenleri ekle, dersleri dağıt"}
+                  {t('Öğretmenleri ekle, dersleri dağıt')}
                 </button>
               )}
               {broken && (
-                <button type="button" className={open ? undefined : 'ana'} disabled={blocked} title={uiEnglish ? "Move as few lessons as possible" : "Olabildiğince az dersin yerini değiştirir"} onClick={() => store.repair()}>
-                  {uiEnglish ? "Repair timetable" : "Programı düzelt"}
+                <button type="button" className={open ? undefined : 'ana'} disabled={blocked} title={t('Olabildiğince az dersin yerini değiştirir')} onClick={() => store.repair()}>
+                  {t('Programı düzelt')}
                 </button>
               )}
               <button
                 type="button"
                 className={made || open ? undefined : 'ana'}
                 disabled={blocked}
-                title={made ? (uiEnglish ? "Only locked lessons will stay in place" : 'Yalnızca kilitli dersler yerinde kalır') : undefined}
+                title={made ? t('Yalnızca kilitli dersler yerinde kalır') : undefined}
                 onClick={solve}
               >
-                {made ? (uiEnglish ? "Rebuild" : 'Baştan yap') : (uiEnglish ? "Build timetable" : 'Programı yap')}
+                {made ? t('Baştan yap') : t('Programı yap')}
               </button>
             </>
           )}

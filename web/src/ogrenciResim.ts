@@ -1,7 +1,7 @@
+import { shortDay, t } from './dil.ts';
 import { gradeName, short } from './mufredat.ts';
 import { countOf, extraName, range, type Student, WEEK } from './ogrenci.ts';
 import { Picture, type Tint, widthOf } from './resim.ts';
-import { shortDays } from './Week.tsx';
 
 /** Sayfadaki ders renklerinin açık temadaki karşılıkları. */
 const COLORS: [number, number, number][] = [
@@ -32,7 +32,7 @@ export function drawStudent(student: Student, shape: 'telefon' | 'kagit'): { pic
 
   // Telefonda üst taraf kilit ekranının saatine kalır.
   const title = phone ? 590 : 130;
-  picture.text(student.ad ? `${student.ad}, ders programı` : 'Ders programım', edge, title, phone ? 48 : 56, { weight: 'kalin', room: wide - 260 });
+  picture.text(student.ad ? t('{0}, ders programı', student.ad) : t('Ders programım'), edge, title, phone ? 48 : 56, { weight: 'kalin', room: wide - 260 });
   if (student.duzey) picture.text(gradeName(student.duzey), width - edge, title, phone ? 32 : 36, { align: 'sag' });
 
   const top = title + (phone ? 40 : 50);
@@ -44,7 +44,7 @@ export function drawStudent(student: Student, shape: 'telefon' | 'kagit'): { pic
 
   tints.push([edge, top, wide, headHeight, HEAD], [edge, top, side, bottom - top, HEAD]);
   student.gunler.forEach((gun, day) => {
-    const name = !phone && widthOf(gun, size, 'kalin') < column - 16 ? gun : (shortDays[gun] ?? gun.slice(0, 3));
+    const name = !phone && widthOf(t(gun), size, 'kalin') < column - 16 ? t(gun) : shortDay(gun);
     picture.text(name, edge + side + (day + 0.5) * column, top + headHeight - 22, size, { weight: 'kalin', align: 'orta', room: column - 10 });
   });
   student.zil.forEach(([bas, bit], hour) => {
@@ -78,12 +78,12 @@ export function drawStudent(student: Student, shape: 'telefon' | 'kagit'): { pic
   const days = WEEK.map((gun) => ({ gun, list: student.disi.filter((extra) => extra.gun === gun).sort((a, b) => a.bas - b.bas) })).filter((day) => day.list.length > 0);
   if (days.length === 0) return { picture, tints };
   const start = bottom + (phone ? 66 : 80);
-  picture.text('Okul dışı', edge, start, phone ? 36 : 40, { weight: 'kalin' });
+  picture.text(t('Okul dışı'), edge, start, phone ? 36 : 40, { weight: 'kalin' });
   const floor = height - (phone ? 120 : 50);
 
   if (phone) {
     // İki sütun: önce soldaki dolar.
-    const lines = days.flatMap(({ gun, list }) => list.map((extra, at) => [at === 0 ? shortDays[gun]! : '', `${range(extra.bas, extra.bit)} ${extraName(extra)}`] as const));
+    const lines = days.flatMap(({ gun, list }) => list.map((extra, at) => [at === 0 ? shortDay(gun) : '', `${range(extra.bas, extra.bit)} ${extraName(extra)}`] as const));
     const fit = Math.floor((floor - start) / 40);
     const shown = lines.length > fit * 2 ? fit * 2 - 1 : lines.length;
     const rows = Math.max(Math.min(fit, lines.length), Math.ceil(shown / 2));
@@ -91,26 +91,26 @@ export function drawStudent(student: Student, shape: 'telefon' | 'kagit'): { pic
     lines.slice(0, shown).forEach(([gun, text], at) => {
       const [x, y] = spot(at);
       // Sütun başında gün adı yeniden yazılır.
-      const day = gun || (at % rows === 0 ? shortDays[days.flatMap((item) => item.list.map(() => item.gun))[at]!]! : '');
+      const day = gun || (at % rows === 0 ? shortDay(days.flatMap((item) => item.list.map(() => item.gun))[at]!) : '');
       picture.text(day, x, y, 27, { weight: 'kalin' });
       picture.text(text, x + 72, y, 27, { room: wide / 2 - 88 });
     });
     if (shown < lines.length) {
       const [x, y] = spot(shown);
-      picture.text(`ve ${lines.length - shown} saat daha`, x + 72, y, 27);
+      picture.text(t('ve {0} saat daha', lines.length - shown), x + 72, y, 27);
     }
   } else {
     const each = wide / 7;
     const fit = Math.floor((floor - start - 50) / 64);
     days.forEach(({ gun, list }) => {
       const x = edge + WEEK.indexOf(gun) * each;
-      picture.text(gun, x, start + 50, 28, { weight: 'kalin' });
+      picture.text(t(gun), x, start + 50, 28, { weight: 'kalin' });
       const shown = list.length > fit ? fit - 1 : list.length;
       list.slice(0, shown).forEach((extra, at) => {
         picture.text(range(extra.bas, extra.bit), x, start + 88 + at * 64, 22, { room: each - 16 });
         picture.text(extraName(extra), x, start + 115 + at * 64, 24, { room: each - 16 });
       });
-      if (shown < list.length) picture.text(`+${list.length - shown} saat daha`, x, start + 88 + shown * 64, 22);
+      if (shown < list.length) picture.text(t('+{0} saat daha', list.length - shown), x, start + 88 + shown * 64, 22);
     });
   }
   return { picture, tints };

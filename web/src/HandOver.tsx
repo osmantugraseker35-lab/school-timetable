@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 
+import { t } from './dil.ts';
 import { courseHours, courseName } from './edit.ts';
 import { branches, handOver, type Member, staff, teaches } from './share.ts';
 import { Stepper } from './Stepper.tsx';
@@ -43,9 +44,9 @@ export function HandOver({ store, doc, id, from, close }: Props) {
       <button type="button" onClick={() => give(member.ad)}>
         <b>{member.ad}</b>
         <span>
-          Haftada {member.yuk + hours} saati olur
-          {member.yuk + hours > member.sinir && <em>, sınırı {member.sinir}</em>}
-          {member.cakisan > 0 && <em>, {member.cakisan} saati çakışır</em>}
+          {t('Haftada {0} saati olur', member.yuk + hours)}
+          {member.yuk + hours > member.sinir && <em>, {t('sınırı {0}', member.sinir)}</em>}
+          {member.cakisan > 0 && <em>, {t('{0} saati çakışır', member.cakisan)}</em>}
         </span>
       </button>
     </li>
@@ -54,30 +55,33 @@ export function HandOver({ store, doc, id, from, close }: Props) {
   return (
     <dialog ref={dialog} className="devret" onClose={close} aria-labelledby="devret-baslik">
       <h2 id="devret-baslik">
-        {courseName(course)}, {total} saat
+        {t('{0}, {1} saat', courseName(course), total)}
       </h2>
-      <p>{from ? `Şu an ${from} veriyor. Kime geçsin?` : 'Öğretmeni yok. Kim versin?'}</p>
+      <p>{from ? t('Şu an {0} veriyor. Kime geçsin?', from) : t('Öğretmeni yok. Kim versin?')}</p>
       {total > 1 && (
         <div className="satir">
-          <Stepper value={hours} min={1} max={total} label="Verilecek saat" change={setHours} />
-          <span>saati{hours < total && `, kalan ${total - hours} saat ${from ? `${from} öğretmeninde` : 'öğretmensiz'} kalır`}</span>
+          <Stepper value={hours} min={1} max={total} label={t('Verilecek saat')} change={setHours} />
+          <span>
+            {t('saati')}
+            {hours < total && `, ${from ? t('kalan {0} saat {1} öğretmeninde kalır', total - hours, from) : t('kalan {0} saat öğretmensiz kalır', total - hours)}`}
+          </span>
         </div>
       )}
-      {able.length > 0 ? <ul className="adaylar">{able.map(row)}</ul> : <p>Bu dersi veren başka öğretmen yok.</p>}
+      {able.length > 0 ? <ul className="adaylar">{able.map(row)}</ul> : <p>{t('Bu dersi veren başka öğretmen yok.')}</p>}
       {rest.length > 0 && (
         <details open={able.length === 0}>
-          <summary>Başka branştan öğretmenler</summary>
+          <summary>{t('Başka branştan öğretmenler')}</summary>
           <ul className="adaylar">{rest.map(row)}</ul>
         </details>
       )}
       <div className="dugmeler">
         {from && (
           <button type="button" onClick={() => give(null)}>
-            Öğretmensiz bırak
+            {t('Öğretmensiz bırak')}
           </button>
         )}
         <button type="button" onClick={close}>
-          Vazgeç
+          {t('Vazgeç')}
         </button>
       </div>
     </dialog>

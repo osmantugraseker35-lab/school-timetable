@@ -1,6 +1,7 @@
 import { useState } from 'react';
 
 import type { List } from './cikti.ts';
+import { t } from './dil.ts';
 import { slotName } from './edit.ts';
 import type { Doc } from './types.ts';
 import { type Absence, candidates, fillCovers, openLessons } from './yerine.ts';
@@ -42,10 +43,10 @@ export function Cover({ doc, save, print }: Props) {
   if (doc.program.length === 0) {
     return (
       <section className="bos">
-        <h2>Önce programı yap</h2>
-        <p>Bir öğretmen gelmediğinde hangi derslerin boş kaldığı ve o saatte kimin boş olduğu programdan bulunur.</p>
+        <h2>{t('Önce programı yap')}</h2>
+        <p>{t('Bir öğretmen gelmediğinde hangi derslerin boş kaldığı ve o saatte kimin boş olduğu programdan bulunur.')}</p>
         <a className="dugme ana" href="#program">
-          Programa git
+          {t('Programa git')}
         </a>
       </section>
     );
@@ -56,34 +57,34 @@ export function Cover({ doc, save, print }: Props) {
   const day = school.gunler[absence.gun]!;
   const hours = (yer: number, boy: number) => {
     const first = yer % school.saat;
-    const text = boy > 1 ? `${first + 1}-${first + boy}. ders` : `${first + 1}. ders`;
+    const text = boy > 1 ? t('{0}-{1}. ders', first + 1, first + boy) : t('{0}. ders', first + 1);
     const bell = school.zil && `${school.zil[first]?.[0]}–${school.zil[first + boy - 1]?.[1]}`;
     return [text, bell ?? ''];
   };
   const list = (): List => ({
     okul: school.ad,
-    baslik: 'Boş derslere girecek öğretmenler',
-    alt: `${day}. Gelmeyen: ${absence.yok.join(', ')}`,
-    basliklar: ['Saat', 'Sınıf', 'Ders', 'Girecek öğretmen'],
+    baslik: t('Boş derslere girecek öğretmenler'),
+    alt: t('{0}. Gelmeyen: {1}', t(day), absence.yok.join(', ')),
+    basliklar: [t('Saat'), t('Sınıf'), t('Ders'), t('Girecek öğretmen')],
     enler: [3, 2, 4, 5],
     satirlar: lessons.map((lesson) => {
       const course = school.dersler[lesson.ders]!;
-      return [hours(lesson.yer, lesson.boy).filter(Boolean).join('\n'), course.siniflar.join(' + '), course.ad, absence.yerine[lesson.key] || 'Boş'];
+      return [hours(lesson.yer, lesson.boy).filter(Boolean).join('\n'), course.siniflar.join(' + '), course.ad, absence.yerine[lesson.key] || t('Boş')];
     }),
   });
   const left = school.ogretmenler.filter((teacher) => !absence.yok.includes(teacher.ad));
 
   return (
     <section className="yerine">
-      <h2>Bugün gelmeyen öğretmen var mı?</h2>
-      <p>Günü ve gelmeyeni seç. Boş kalan dersler ve o saatte boş olan öğretmenler çıkar.</p>
+      <h2>{t('Bugün gelmeyen öğretmen var mı?')}</h2>
+      <p>{t('Günü ve gelmeyeni seç. Boş kalan dersler ve o saatte boş olan öğretmenler çıkar.')}</p>
       <div className="satir">
         <label>
-          Gün{' '}
+          {t('Gün')}{' '}
           <select value={absence.gun} onChange={(event) => change({ ...absence, gun: Number(event.target.value), yerine: {} })}>
             {school.gunler.map((name, at) => (
               <option key={name} value={at}>
-                {name}
+                {t(name)}
               </option>
             ))}
           </select>
@@ -91,7 +92,7 @@ export function Cover({ doc, save, print }: Props) {
         <label>
           Gelmeyen{' '}
           <select value="" onChange={(event) => event.target.value && change({ ...absence, yok: [...absence.yok, event.target.value] })}>
-            <option value="">Öğretmen seç</option>
+            <option value="">{t('Öğretmen seç')}</option>
             {left.map((teacher) => (
               <option key={teacher.ad}>{teacher.ad}</option>
             ))}
@@ -103,24 +104,24 @@ export function Cover({ doc, save, print }: Props) {
           {absence.yok.map((ad) => (
             <li key={ad}>
               {ad}
-              <button type="button" aria-label={`${ad} geldi`} onClick={() => change({ ...absence, yok: absence.yok.filter((name) => name !== ad) })}>
-                Geldi
+              <button type="button" aria-label={t('{0} geldi', ad)} onClick={() => change({ ...absence, yok: absence.yok.filter((name) => name !== ad) })}>
+                {t('Geldi')}
               </button>
             </li>
           ))}
         </ul>
       )}
-      {absence.yok.length > 0 && lessons.length === 0 && <p>{day} günü boş kalan ders yok.</p>}
+      {absence.yok.length > 0 && lessons.length === 0 && <p>{t('{0} günü boş kalan ders yok.', t(day))}</p>}
       {lessons.length > 0 && (
         <>
           <div className="tablo-kap">
             <table className="tablo ders-tablosu">
               <thead>
                 <tr>
-                  <th scope="col">Saat</th>
-                  <th scope="col">Sınıf</th>
-                  <th scope="col">Ders</th>
-                  <th scope="col">Kim girsin</th>
+                  <th scope="col">{t('Saat')}</th>
+                  <th scope="col">{t('Sınıf')}</th>
+                  <th scope="col">{t('Ders')}</th>
+                  <th scope="col">{t('Kim girsin')}</th>
                 </tr>
               </thead>
               <tbody>
@@ -130,33 +131,33 @@ export function Cover({ doc, save, print }: Props) {
                   const [text, bell] = hours(lesson.yer, lesson.boy);
                   return (
                     <tr key={lesson.key}>
-                      <td data-ad="Saat">
+                      <td data-ad={t('Saat')}>
                         <span>
                           {text} <span className="soluk">{bell}</span>
                         </span>
                       </td>
-                      <td data-ad="Sınıf">{course.siniflar.join(' + ')}</td>
-                      <td data-ad="Ders">
+                      <td data-ad={t('Sınıf')}>{course.siniflar.join(' + ')}</td>
+                      <td data-ad={t('Ders')}>
                         <span>
                           {course.ad}
                           <br />
                           <span className="soluk">{lesson.yok.join(', ')}</span>
                         </span>
                       </td>
-                      <td data-ad="Kim girsin">
+                      <td data-ad={t('Kim girsin')}>
                         <select
-                          aria-label={`${slotName(school, lesson.yer)}, ${course.siniflar.join(' + ')}: kim girsin`}
+                          aria-label={t('{0}: kim girsin', `${slotName(school, lesson.yer)}, ${course.siniflar.join(' + ')}`)}
                           value={absence.yerine[lesson.key]}
                           onChange={(event) => change({ ...absence, yerine: { ...absence.yerine, [lesson.key]: event.target.value } })}
                         >
-                          <option value="">Boş kalsın</option>
+                          <option value="">{t('Boş kalsın')}</option>
                           {free.map((item) => (
                             <option key={item.ad} value={item.ad}>
                               {item.ad} ({item.nedenler.join(', ')})
                             </option>
                           ))}
                         </select>
-                        {free.length === 0 && <p className="hata">O saatte boş öğretmen yok.</p>}
+                        {free.length === 0 && <p className="hata">{t('O saatte boş öğretmen yok.')}</p>}
                       </td>
                     </tr>
                   );
@@ -166,10 +167,10 @@ export function Cover({ doc, save, print }: Props) {
           </div>
           <div className="dugmeler">
             <button type="button" className="ana" onClick={() => save(list())}>
-              PNG indir
+              {t('PNG indir')}
             </button>
             <button type="button" onClick={() => print(list())}>
-              Yazdır
+              {t('Yazdır')}
             </button>
           </div>
         </>

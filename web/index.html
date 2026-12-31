@@ -1,16 +1,16 @@
 <!doctype html>
-<html lang="tr">
+<html lang="en">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>School Timetable</title>
-    <meta name="description" content="Okulun ders programını tarayıcıda hazırla: ilkokul, ortaokul, lise. Ücretsiz, kurulum ve üyelik yok. Sınıf ve öğretmen programlarını PNG olarak indir." />
-    <link rel="canonical" href="https://osmantugraseker35-lab.github.io/cizelge/" />
+    <title>School Timetable: free school timetable maker</title>
+    <meta name="description" content="Make your school timetable in the browser: primary, middle and high school. Free, no installation, no account. Download class and teacher timetables as PNG." />
+    <link rel="canonical" href="https://osmantugraseker35-lab.github.io/school-timetable/" />
     <meta property="og:type" content="website" />
-    <meta property="og:title" content="çizelge: ücretsiz okul ders programı hazırlama" />
-    <meta property="og:description" content="Okulun ders programını tarayıcıda hazırla: ilkokul, ortaokul, lise. Ücretsiz, kurulum ve üyelik yok. Sınıf ve öğretmen programlarını PNG olarak indir." />
-    <meta property="og:url" content="https://osmantugraseker35-lab.github.io/cizelge/" />
-    <meta property="og:image" content="https://raw.githubusercontent.com/osmantugraseker35-lab/cizelge/main/docs/paylasim.jpg" />
+    <meta property="og:title" content="School Timetable: free school timetable maker" />
+    <meta property="og:description" content="Make your school timetable in the browser: primary, middle and high school. Free, no installation, no account. Download class and teacher timetables as PNG." />
+    <meta property="og:url" content="https://osmantugraseker35-lab.github.io/school-timetable/" />
+    <meta property="og:image" content="https://raw.githubusercontent.com/osmantugraseker35-lab/school-timetable/main/docs/paylasim.jpg" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
     <meta name="twitter:card" content="summary_large_image" />
@@ -20,23 +20,25 @@
         const tema = localStorage.getItem('cizelge-tema');
         if (tema === 'acik' || tema === 'koyu') document.documentElement.dataset.tema = tema;
       } catch {}
+      // Dil sayfa çizilmeden seçilir: adresteki ?lang=, yoksa kayıtlı seçim, o da yoksa İngilizce.
+      (function () {
+        let dil = new URLSearchParams(location.search).get('lang');
+        const gecerli = dil === 'tr' || dil === 'en';
+        try {
+          if (gecerli) localStorage.setItem('school-timetable:language', dil);
+          else dil = localStorage.getItem('school-timetable:language');
+        } catch {}
+        if (dil !== 'tr') return;
+        document.documentElement.lang = 'tr';
+        document.title = 'çizelge: ücretsiz okul ders programı hazırlama';
+        document.querySelector('meta[name="description"]').content = 'Okulun ders programını tarayıcıda hazırla: ilkokul, ortaokul, lise. Ücretsiz, kurulum ve üyelik yok. Sınıf ve öğretmen programlarını PNG olarak indir.';
+      })();
     </script>
     <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='%23cfe3fa' d='M1 2h14v12H1z'/%3E%3Cpath fill='%23ffe0c2' d='M6 6h5v4H6z'/%3E%3Cpath stroke='%231b2430' fill='none' d='M1.5 2.5h13v11h-13zM1 6h14M1 10h14M6 2v12M11 2v12'/%3E%3C/svg%3E" />
   </head>
   <body>
     <div id="kok"></div>
-    <noscript>Bu sayfa JavaScript ile çalışır.</noscript>
+    <noscript>This page needs JavaScript. <span lang="tr">Bu sayfa JavaScript ile çalışır.</span></noscript>
     <script type="module" src="/src/main.tsx"></script>
-  <script>
-(() => {
-    const key = 'school-timetable:language';
-    const url = new URL(location.href);
-    const requested = url.searchParams.get('lang');
-    let saved;
-    try { saved = localStorage.getItem(key); } catch {}
-    const lang = (requested === 'en' || requested === 'tr' ? requested : saved) === 'tr' ? 'tr' : 'en';
-    document.documentElement.lang = lang;
-  })();
-</script>
-</body>
+  </body>
 </html>

@@ -57,8 +57,22 @@ fn input<T: for<'a> Deserialize<'a>>() -> Result<T, String> {
     INPUT.with_borrow(|input| serde_json::from_slice(input)).map_err(|error| error.to_string())
 }
 
+/// Okul dosyası ve sayfanın dili.
+#[derive(Deserialize)]
+struct Input {
+    #[serde(default)]
+    dil: Option<String>,
+    #[serde(flatten)]
+    file: SchoolFile,
+}
+
 fn ready(school: &Option<School>) -> Result<&School, String> {
     school.as_ref().ok_or_else(|| "Önce okul verilmeli.".into())
+}
+
+/// Okul İngilizce verildiyse ilk cümle, değilse ikincisi.
+fn pick(school: &Option<School>, english: &str, turkish: &str) -> String {
+    if school.as_ref().is_some_and(|school| school.english) { english.into() } else { turkish.into() }
 }
 
 /// Okulu alır, öteki bütün çağrılar buna göre yanıtlanır.
@@ -66,7 +80,8 @@ fn ready(school: &Option<School>) -> Result<&School, String> {
 extern "C" fn okul() {
     answer(|session| {
         *session = Session::default();
-        session.school = Some(School::new(&input::<SchoolFile>()?)?);
+        let Input { dil, file } = input()?;
+        session.school = Some(School::read(&file, dil.as_deref() == Some("en"))?);
         Ok(json!({}))
     });
 }
@@ -74,6 +89,7 @@ extern "C" fn okul() {
 fn table(school: &School) -> Result<Vec<Placement>, String> {
     let table: Vec<Placement> = input()?;
     match table.iter().find(|block| !block.is_inside(school)) {
+        Some(block) if school.english => Err(format!("The timetable does not match the school: {block:?}")),
         Some(block) => Err(format!("Program okula uymuyor: {block:?}")),
         None => Ok(table),
     }
@@ -101,7 +117,7 @@ extern "C" fn yerler(moving: usize) {
     answer(|session| {
         let school = ready(&session.school)?;
         let mut table = table(school)?;
-        let own = *table.get(moving).ok_or("Böyle bir blok yok.")?;
+        let own = *table.get(moving).ok_or_else(|| pick(&session.school, "There is no such block.", "Böyle bir blok yok."))?;
         let before = violations(school, &table);
         let mut places = Vec::new();
         for slot in (0..school.slots()).filter(|&slot| school.fits(slot, own.len)) {
@@ -136,7 +152,7 @@ extern "C" fn kur(seed: u32) {
 #[unsafe(no_mangle)]
 extern "C" fn adim(budget: u32) {
     answer(|session| {
-        let search = session.search.as_mut().ok_or("Önce arama kurulmalı.")?;
+        let search = session.search.as_mut().ok_or_else(|| pick(&session.school, "Set up the search first.", "Önce arama kurulmalı."))?;
         let before = search.table.clone();
         let state = match search.step(u64::from(budget)) {
             State::Looking => "araniyor",
@@ -171,7 +187,8 @@ extern "C" fn neden(budget: u32) {
 extern "C" fn oneri(budget: u32) {
     answer(|session| {
         let school = ready(&session.school)?;
-        let found = session.explanation.as_mut().ok_or("Önce neden sorulmalı.")?;
+        let found =
+            session.explanation.as_mut().ok_or_else(|| pick(&session.school, "Ask for the reason first.", "Önce neden sorulmalı."))?;
         let more = found.next_relief(u64::from(budget));
         let fresh: Vec<_> = found.relief[session.told..].iter().map(|&rule| describe(school, &session.locked, rule)).collect();
         session.told = found.relief.len();

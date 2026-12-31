@@ -12,6 +12,9 @@ use crate::net::wide;
 
 const OWNER_URL: &str = "https://github.com/osmantugraseker35-lab";
 
+/// Program 0.3.0'a kadar ilk adla, sonrasında ikincisiyle yayınlandı.
+const FILES: [&str; 2] = ["cizelge.exe", "school-timetable.exe"];
+
 pub type Fetch<'a> = dyn FnMut(&str, &mut dyn Write) -> io::Result<()> + 'a;
 
 #[derive(Debug, Clone, PartialEq)]
@@ -44,7 +47,8 @@ pub fn parse(json: &[u8], name: &str) -> io::Result<Release> {
     let size = value["boyut"].as_u64().ok_or_else(bad)?;
     let release = Release { version: text("surum")?, file: text("dosya")?, size, sha256: text("sha256")? };
     let hex = release.sha256.len() == 64 && release.sha256.bytes().all(|b| b.is_ascii_hexdigit());
-    if release.file != format!("{name}.exe") || numbers(&release.version).is_none() || !hex {
+    let known = release.file == format!("{name}.exe") || FILES.contains(&release.file.as_str());
+    if !known || numbers(&release.version).is_none() || !hex {
         return Err(bad());
     }
     Ok(release)
@@ -340,6 +344,17 @@ mod tests {
         let (_, exe) = run("don", "0.2.0", NEW, true);
         assert!(rollback(&exe));
         assert_eq!(fs::read(&exe).unwrap(), b"eski surum");
+    }
+
+    #[test]
+    fn both_published_names_are_accepted() {
+        for file in ["cizelge", "school-timetable"] {
+            let release = parse(&manifest(file, "1.0.0", NEW), "school-timetable").unwrap();
+            assert_eq!(release.file, format!("{file}.exe"));
+        }
+        for file in ["baska", "school-timetable.exe.exe", "../cizelge"] {
+            assert!(parse(&manifest(file, "1.0.0", NEW), "school-timetable").is_err());
+        }
     }
 
     #[test]

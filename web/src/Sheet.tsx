@@ -1,5 +1,6 @@
 import { type KeyboardEvent, memo, type PointerEvent, useMemo, useRef, useState } from 'react';
 
+import { t } from './dil.ts';
 import { courseName, slotName } from './edit.ts';
 import { short } from './mufredat.ts';
 import { placeAt, rows, type Row, type Segment, shortName, type Side, tints } from './sheet.ts';
@@ -103,7 +104,7 @@ export function Sheet({ doc, side, selected, places, moved, violations, select, 
         onPointerUp={() => finish(true)}
         onPointerCancel={() => finish(false)}
       >
-        <caption className="gizli">{side === 'ogretmenler' ? 'Öğretmenlerin haftalık programı' : 'Sınıfların haftalık programı'}</caption>
+        <caption className="gizli">{side === 'ogretmenler' ? t('Öğretmenlerin haftalık programı') : t('Sınıfların haftalık programı')}</caption>
         <colgroup>
           <col className="ad" />
           {slots.map((slot) => (
@@ -115,19 +116,19 @@ export function Sheet({ doc, side, selected, places, moved, violations, select, 
         <thead>
           <tr>
             <th rowSpan={2} scope="col">
-              {side === 'ogretmenler' ? 'Öğretmen' : 'Sınıf'}
+              {side === 'ogretmenler' ? t('Öğretmen') : t('Sınıf')}
             </th>
             {school.gunler.map((day) => (
               <th key={day} colSpan={school.saat} scope="colgroup" className="gun">
-                {day}
+                {t(day)}
               </th>
             ))}
             <th rowSpan={2} scope="col" className="gun">
-              Saat
+              {t('Saat')}
             </th>
             {side === 'ogretmenler' && (
               <th rowSpan={2} scope="col">
-                Boş
+                {t('Boş')}
               </th>
             )}
           </tr>
@@ -170,7 +171,7 @@ export function Sheet({ doc, side, selected, places, moved, violations, select, 
               {slotName(school, target.yer)}: {verdict(target)}
             </>
           ) : (
-            'Bir saatin üstüne bırak'
+            t('Bir saatin üstüne bırak')
           )}
         </div>
       )}
@@ -184,9 +185,9 @@ const nowhere: ReadonlySet<number> = new Set();
 
 /** Bloğun o yere konunca ne olacağı. */
 export function verdict(place: Place): string {
-  if (place.engeller.length === 0) return 'boş';
+  if (place.engeller.length === 0) return t('boş');
   const closed = place.engeller.find((line) => /Kapali$/.test(line.tur));
-  return closed ? closed.metin : 'dolu, koyarsan çakışır';
+  return closed ? closed.metin : t('dolu, koyarsan çakışır');
 }
 
 function brokenSlots(violations: Violation[], side: Side): Map<number, ReadonlySet<number>> {
@@ -331,7 +332,7 @@ function Lesson({ id, block, school, side, tint, selected, related, moved, broke
       data-oynadi={moved ? '' : undefined}
       data-bozuk={broken ? '' : undefined}
       aria-pressed={selected}
-      aria-label={`${full}${block.kilitli ? ', kilitli' : ''}`}
+      aria-label={`${full}${block.kilitli ? `, ${t('kilitli')}` : ''}`}
       title={full}
       tabIndex={selected || first ? 0 : -1}
     >

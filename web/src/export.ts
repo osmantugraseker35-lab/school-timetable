@@ -1,12 +1,14 @@
 import { type List, paperOf, type Who } from './cikti.ts';
+import { dil, t } from './dil.ts';
 import { rows, type Side } from './sheet.ts';
 import type { Doc } from './types.ts';
 import { zip } from './zip.ts';
 
-/** Excel'in Türkçe kurulumu noktalı virgül bekler, harfleri doğru okuması için de başta BOM ister. */
+/** Excel Türkçe kurulumda noktalı virgül, İngilizcede virgül bekler. Harfleri doğru okuması için de başta BOM ister. */
 export function toCsv({ okul, program }: Doc, side: Side): string {
-  const quote = (text: string) => (/[;"\n]/.test(text) ? `"${text.replaceAll('"', '""')}"` : text);
-  const hours = okul.gunler.flatMap((day) => Array.from({ length: okul.saat }, (_, hour) => `${day} ${hour + 1}${okul.zil?.[hour] ? ` (${okul.zil[hour][0]})` : ''}`));
+  const comma = dil === 'en' ? ',' : ';';
+  const quote = (text: string) => (/[;,"\n]/.test(text) && (text.includes(comma) || /["\n]/.test(text)) ? `"${text.replaceAll('"', '""')}"` : text);
+  const hours = okul.gunler.flatMap((day) => Array.from({ length: okul.saat }, (_, hour) => `${t(day)} ${hour + 1}${okul.zil?.[hour] ? ` (${okul.zil[hour][0]})` : ''}`));
   const lines = rows(okul, program, side).map((row) => {
     const cells: string[] = Array(hours.length).fill('');
     for (const { block } of row.segments.flatMap((segment) => segment.blocks)) {
@@ -16,7 +18,7 @@ export function toCsv({ okul, program }: Doc, side: Side): string {
     }
     return [row.name, ...cells];
   });
-  return `\ufeff${[['', ...hours], ...lines].map((line) => line.map(quote).join(';')).join('\r\n')}\r\n`;
+  return `\ufeff${[['', ...hours], ...lines].map((line) => line.map(quote).join(comma)).join('\r\n')}\r\n`;
 }
 
 export function download(name: string, content: BlobPart, type: string): void {
@@ -46,5 +48,5 @@ export async function downloadPictures(doc: Doc, side: Who, names: string[]): Pr
   const files = await pictures(doc, side, names);
   const [only] = files;
   if (files.length === 1) download(only!.name, only!.data, 'image/png');
-  else download({ ogretmenler: 'ogretmen-programlari.zip', siniflar: 'sinif-programlari.zip', derslikler: 'derslik-programlari.zip' }[side], zip(files), 'application/zip');
+  else download(t({ ogretmenler: 'ogretmen-programlari.zip', siniflar: 'sinif-programlari.zip', derslikler: 'derslik-programlari.zip' }[side]), zip(files), 'application/zip');
 }

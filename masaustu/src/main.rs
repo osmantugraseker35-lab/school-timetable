@@ -14,7 +14,7 @@ use std::time::{Duration, Instant};
 use tao::dpi::LogicalSize;
 use tao::event::{Event, StartCause, WindowEvent};
 use tao::event_loop::{ControlFlow, EventLoop};
-use tao::platform::windows::IconExtWindows;
+use tao::platform::windows::{IconExtWindows, WindowExtWindows};
 use tao::window::{Icon, WindowBuilder};
 use wry::http::{Request, Response};
 use wry::{NewWindowResponse, WebContext, WebViewBuilder};
@@ -58,16 +58,28 @@ fn busy(error: &str) -> bool {
 }
 
 fn explain(error: &str) -> String {
-    let reason = if wry::webview_version().is_err() {
-        "Bu program Microsoft Edge WebView2 ister. Windows 11'de hazır gelir, Windows 10'da \
-         https://go.microsoft.com/fwlink/p/?LinkId=2124703 adresinden kurulabilir."
+    // Seçilen dil sayfanın deposunda durur, pencere açılamayınca okunamaz. İki dil birlikte yazılır.
+    let (english, turkish) = if wry::webview_version().is_err() {
+        (
+            "This program needs Microsoft Edge WebView2. Windows 11 includes it; on Windows 10 install it from \
+             https://go.microsoft.com/fwlink/p/?LinkId=2124703",
+            "Bu program Microsoft Edge WebView2 ister. Windows 11'de hazır gelir, Windows 10'da yukarıdaki \
+             adresten kurulabilir.",
+        )
     } else if busy(error) {
-        "Program zaten açık ya da arka planda tam kapanmamış olabilir. Pencerelerini kapatıp birkaç saniye \
-         sonra yeniden deneyin; olmazsa bilgisayarı yeniden başlatın."
+        (
+            "The program may already be open, or still closing in the background. Close its windows and try again \
+             in a few seconds; if that fails, restart the computer.",
+            "Program zaten açık ya da arka planda tam kapanmamış olabilir. Pencerelerini kapatıp birkaç saniye \
+             sonra yeniden deneyin; olmazsa bilgisayarı yeniden başlatın.",
+        )
     } else {
-        "Beklenmeyen bir sorun çıktı. Bilgisayarı yeniden başlatıp bir daha deneyin."
+        (
+            "Something went wrong. Restart the computer and try again.",
+            "Beklenmeyen bir sorun çıktı. Bilgisayarı yeniden başlatıp bir daha deneyin.",
+        )
     };
-    format!("Pencere açılamadı.\n\n{reason}\n\nAyrıntı: {error}")
+    format!("The window could not be opened.\n{english}\n\nPencere açılamadı.\n{turkish}\n\n{error}")
 }
 
 fn run(exe: Option<PathBuf>) -> Result<(), Box<dyn std::error::Error>> {
@@ -85,6 +97,7 @@ fn run(exe: Option<PathBuf>) -> Result<(), Box<dyn std::error::Error>> {
             .build(&event_loop)?;
         let origin = format!("http://{NAME}.localhost/");
         let popup_origin = origin.clone();
+        let handle = window.hwnd();
         let built = WebViewBuilder::new_with_web_context(&mut context)
             .with_asynchronous_custom_protocol(NAME.into(), |_, request, responder| {
                 let path = asset_path(&request);
@@ -116,6 +129,13 @@ fn run(exe: Option<PathBuf>) -> Result<(), Box<dyn std::error::Error>> {
                 "/')); }"
             ))
             .with_hotkeys_zoom(true)
+            // Sayfa Türkçeyken başlığı "çizelge" ile başlar, pencere de o adı taşır.
+            .with_document_title_changed_handler(move |title| {
+                let name = if title.starts_with("çizelge") { "çizelge" } else { TITLE };
+                unsafe {
+                    windows_sys::Win32::UI::WindowsAndMessaging::SetWindowTextW(handle as _, wide(name).as_ptr());
+                }
+            })
             .with_navigation_handler(move |url| inside(&url, &origin) || open_outside(&url))
             .with_new_window_req_handler(move |url, _| {
                 if inside(&url, &popup_origin) {

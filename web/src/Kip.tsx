@@ -1,6 +1,7 @@
 import { useState, useSyncExternalStore } from 'react';
 
 import { App } from './App.tsx';
+import { dil, switchDil, t } from './dil.ts';
 import type { Shelf } from './kayit.ts';
 import { Ogrenci } from './Ogrenci.tsx';
 import type { StudentStore } from './ogrenciKayit.ts';
@@ -14,10 +15,9 @@ export interface ModeProps {
   setMode: (mode: Mode) => void;
 }
 
-const english = document.documentElement.lang === 'en';
 const MODE = 'cizelge-kip';
 const THEME = 'cizelge-tema';
-const NAMES: Record<Mode, string> = english ? { okul: 'School timetable', ogrenci: 'My timetable' } : { okul: 'Okulun programı', ogrenci: 'Kendi programım' };
+const NAMES: Record<Mode, string> = { okul: t('Okulun programı'), ogrenci: t('Kendi programım') };
 
 /** Seçim yapılmadıysa: bu cihazda okul kaydı olan kullanıcı eskisi gibi okulun programını görür. */
 function firstMode(box: Storage | null): Mode | null {
@@ -57,31 +57,27 @@ export function Root({ store, shelf, example, student, box }: Props) {
   return (
     <main className="ilk-secim">
       <section className="karsilama">
-        <h1>School Timetable</h1>
-        <p>{english ? 'Which timetable would you like to create?' : 'Hangisini yapacaksın?'}</p>
+        <h1>{t('çizelge')}</h1>
+        <p>{t('Hangisini yapacaksın?')}</p>
         <ul>
           <li>
             <button type="button" onClick={() => setMode('ogrenci')}>
               <b>{NAMES.ogrenci}</b>
-              <span>{english ? 'Plan my classes, courses and study time.' : 'Öğrenciyim. Derslerimi, kursumu ve çalışma saatlerimi yazacağım.'}</span>
+              <span>{t('Öğrenciyim. Derslerimi, kursumu ve çalışma saatlerimi yazacağım.')}</span>
             </button>
           </li>
           <li>
             <button type="button" onClick={() => setMode('okul')}>
               <b>{NAMES.okul}</b>
-              <span>{english ? 'Schedule lessons for every class and teacher.' : 'Bütün sınıfların ve öğretmenlerin ders programını hazırlayacağım.'}</span>
+              <span>{t('Bütün sınıfların ve öğretmenlerin ders programını hazırlayacağım.')}</span>
             </button>
           </li>
         </ul>
-        <p className="soluk">{english ? 'You can switch at any time.' : 'İstediğin zaman ötekine geçebilirsin.'}</p>
-        <button type="button" lang={english ? 'tr' : 'en'} onClick={() => {
-          const lang = english ? 'tr' : 'en';
-          try { localStorage.setItem('school-timetable:language', lang); } catch {}
-          const url = new URL(location.href);
-          url.searchParams.set('lang', lang);
-          location.assign(url.href);
-        }}>{english ? 'Türkçe' : 'English'}</button>
-        <ThemeButton />
+        <p className="soluk">{t('İstediğin zaman ötekine geçebilirsin.')}</p>
+        <p className="satir">
+          <LangButton />
+          <ThemeButton />
+        </p>
       </section>
     </main>
   );
@@ -90,21 +86,15 @@ export function Root({ store, shelf, example, student, box }: Props) {
 export function ModeBar({ mode, setMode }: ModeProps) {
   return (
     <div className="kip">
-      <div role="group" aria-label="Hangi program">
+      <div role="group" aria-label={t('Hangi program')}>
         {(Object.keys(NAMES) as Mode[]).map((key) => (
           <button key={key} type="button" aria-pressed={key === mode} onClick={() => setMode(key)}>
             {NAMES[key]}
           </button>
         ))}
       </div>
-      <button type="button" lang={english ? 'tr' : 'en'} onClick={() => {
-          const lang = english ? 'tr' : 'en';
-          try { localStorage.setItem('school-timetable:language', lang); } catch {}
-          const url = new URL(location.href);
-          url.searchParams.set('lang', lang);
-          location.assign(url.href);
-        }}>{english ? 'Türkçe' : 'English'}</button>
-        <ThemeButton />
+      <LangButton />
+      <ThemeButton />
     </div>
   );
 }
@@ -122,6 +112,16 @@ function watchTheme(listener: () => void) {
   };
 }
 
+/** Düğme, geçilecek dilin kendi adını taşır. */
+function LangButton() {
+  const next = dil === 'en' ? 'tr' : 'en';
+  return (
+    <button type="button" className="tema" lang={next} onClick={() => switchDil(next)}>
+      {next === 'tr' ? 'Türkçe' : 'English'}
+    </button>
+  );
+}
+
 function ThemeButton() {
   const dark = useSyncExternalStore(watchTheme, isDark);
   const toggle = () => {
@@ -136,7 +136,7 @@ function ThemeButton() {
   };
   return (
     <button type="button" className="tema" onClick={toggle}>
-      {english ? (dark ? 'Light theme' : 'Dark theme') : (dark ? 'Açık tema' : 'Koyu tema')}
+      {dark ? t('Açık tema') : t('Koyu tema')}
     </button>
   );
 }

@@ -114,7 +114,7 @@ mod tests {
 
     #[test]
     fn only_github_over_https() {
-        assert!(allowed("https://github.com/osmantugraseker35-lab/cizelge/releases/latest/download/surum.json"));
+        assert!(allowed("https://github.com/osmantugraseker35-lab/school-timetable/releases/latest/download/surum.json"));
         assert!(allowed("https://release-assets.githubusercontent.com/x?y=1"));
         assert!(!allowed("http://github.com/a"));
         assert!(!allowed("https://github.com.example.org/a"));

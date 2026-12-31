@@ -1,3 +1,4 @@
+import { dil, t } from './dil.ts';
 import { courseHours } from './edit.ts';
 import { short } from './mufredat.ts';
 import { shortName } from './sheet.ts';
@@ -33,10 +34,10 @@ export interface List {
   satirlar: string[][];
 }
 
-export const today = (date = new Date()) => date.toLocaleDateString('tr', { timeZone: 'Europe/Istanbul' });
+export const today = (date = new Date()) => date.toLocaleDateString(dil === 'en' ? 'en-GB' : 'tr', { timeZone: 'Europe/Istanbul' });
 
-const upper = (text: string) => text.toLocaleUpperCase('tr');
-export const officeOf = (ad: string | undefined) => ad && (/müdürlüğü$/i.test(ad) ? upper(ad) : `${upper(ad)} MÜDÜRLÜĞÜ`);
+const upper = (text: string) => text.toLocaleUpperCase(dil);
+export const officeOf = (ad: string | undefined) => ad && (dil === 'en' || /müdürlüğü$/i.test(ad) ? upper(ad) : `${upper(ad)} MÜDÜRLÜĞÜ`);
 const byName = new Intl.Collator('tr', { numeric: true });
 
 export function paperOf({ okul, program }: Doc, who: Who, name: string, date = new Date()): Paper {
@@ -72,12 +73,12 @@ export function paperOf({ okul, program }: Doc, who: Who, name: string, date = n
     okul: officeOf(okul.ad),
     mudur: okul.mudur,
     tarih: today(date),
-    kim: teachers ? 'Öğretmenin adı' : rooms ? 'Derslik' : 'Sınıfın adı',
+    kim: teachers ? t('Öğretmenin adı') : rooms ? t('Derslik') : t('Sınıfın adı'),
     ad: name,
     saatler: Array.from({ length: okul.saat }, (_, hour) => ({ no: hour + 1, saat: okul.zil?.[hour]?.join('–') })),
     ogle: okul.ogle,
-    gunler: okul.gunler.map((ad, day) => ({ ad, saatler: cells[day]! })),
-    basliklar: ['Dersin adı', 'Saat', teachers || rooms ? 'Sınıf' : 'Öğretmen', rooms ? 'Öğretmen' : 'Derslik'],
+    gunler: okul.gunler.map((ad, day) => ({ ad: t(ad), saatler: cells[day]! })),
+    basliklar: [t('Dersin adı'), t('Saat'), teachers || rooms ? t('Sınıf') : t('Öğretmen'), rooms ? t('Öğretmen') : t('Derslik')],
     dersler,
     toplam: own.reduce((sum, course) => sum + courseHours(course), 0),
   };

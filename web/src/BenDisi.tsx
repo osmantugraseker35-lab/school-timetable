@@ -2,9 +2,9 @@ import { useState } from 'react';
 
 import { Field } from './Field.tsx';
 import { Dialog } from './Files.tsx';
+import { shortDay, t } from './dil.ts';
 import { type Extra, extraName, nextNo, type Plan, range, schoolSpan, suggest, TYPES, type Type, usualPlan, WEEK } from './ogrenci.ts';
 import type { BenProps } from './Ogrenci.tsx';
-import { shortDays } from './Week.tsx';
 import { clock, minutes } from './zil.ts';
 
 type Draft = Omit<Extra, 'no' | 'bas' | 'bit'> & { no?: number; bas: string; bit: string };
@@ -16,15 +16,15 @@ export function BenDisi({ student, edit }: BenProps) {
   return (
     <>
       <section>
-        <h2>Okuldan sonra ve hafta sonu</h2>
-        <p className="soluk">Kurs, etüt, ders çalışma, spor, serbest zaman. Değiştirmek için üstüne dokun.</p>
+        <h2>{t('Okuldan sonra ve hafta sonu')}</h2>
+        <p className="soluk">{t('Kurs, etüt, ders çalışma, spor, serbest zaman. Değiştirmek için üstüne dokun.')}</p>
         <ul className="disi-hafta">
           {WEEK.map((gun) => {
             const school = schoolSpan(student, gun);
             return (
               <li key={gun}>
-                <h3>{gun}</h3>
-                {school && <p className="soluk">Okul {range(...school)}</p>}
+                <h3>{t(gun)}</h3>
+                {school && <p className="soluk">{t('Okul {0}', range(...school))}</p>}
                 <ul>
                   {student.disi
                     .filter((extra) => extra.gun === gun)
@@ -34,14 +34,14 @@ export function BenDisi({ student, edit }: BenProps) {
                         <button type="button" data-tur={extra.tur} onClick={() => setDraft({ ...extra, bas: clock(extra.bas), bit: clock(extra.bit) })}>
                           <time>{range(extra.bas, extra.bit)}</time>
                           <b>{extraName(extra)}</b>
-                          {extra.ad && <span>{TYPES[extra.tur]}</span>}
-                          {extra.oneri && <span>öneri</span>}
+                          {extra.ad && <span>{t(TYPES[extra.tur])}</span>}
+                          {extra.oneri && <span>{t('öneri')}</span>}
                         </button>
                       </li>
                     ))}
                 </ul>
-                <button type="button" aria-label={`${gun}: saat ekle`} onClick={() => add(gun)}>
-                  Ekle
+                <button type="button" aria-label={t('{0}: saat ekle', t(gun))} onClick={() => add(gun)}>
+                  {t('Ekle')}
                 </button>
               </li>
             );
@@ -65,29 +65,29 @@ function ExtraDialog({ student, edit, first, close }: BenProps & { first: Draft;
     </label>
   );
   return (
-    <Dialog title={draft.no === undefined ? 'Saat ekle' : 'Saati değiştir'} close={close}>
+    <Dialog title={draft.no === undefined ? t('Saat ekle') : t('Saati değiştir')} close={close}>
       <form
         onSubmit={(event) => {
           event.preventDefault();
           const [bas, bit] = [minutes(draft.bas), minutes(draft.bit)];
-          if (bas === null || bit === null) return setError('Saati 17:00 gibi yaz.');
+          if (bas === null || bit === null) return setError(t('Saati 17:00 gibi yaz.'));
           const next: Extra = { no: draft.no ?? nextNo(student.disi), gun: draft.gun, tur: draft.tur, ad: draft.ad.trim(), bas, bit: bit < bas ? bit + 1440 : bit };
           edit((old) => ({ ...old, disi: draft.no === undefined ? [...old.disi, next] : old.disi.map((extra) => (extra.no === next.no ? next : extra)) }));
           close();
         }}
       >
         <label>
-          Ne
+          {t('Ne')}
           <select value={draft.tur} onChange={(event) => change({ tur: event.target.value as Type })}>
             {Object.entries(TYPES).map(([key, label]) => (
               <option key={key} value={key}>
-                {label}
+                {t(label)}
               </option>
             ))}
           </select>
         </label>
         <label>
-          Adı (istersen)
+          {t('Adı (istersen)')}
           <input value={draft.ad} maxLength={60} list="ders-adlari" onChange={(event) => change({ ad: event.target.value })} />
         </label>
         <datalist id="ders-adlari">
@@ -96,15 +96,17 @@ function ExtraDialog({ student, edit, first, close }: BenProps & { first: Draft;
           ))}
         </datalist>
         <label>
-          Gün
+          {t('Gün')}
           <select value={draft.gun} onChange={(event) => change({ gun: event.target.value })}>
             {WEEK.map((gun) => (
-              <option key={gun}>{gun}</option>
+              <option key={gun} value={gun}>
+                {t(gun)}
+              </option>
             ))}
           </select>
         </label>
-        {time('bas', 'Başlangıç')}
-        {time('bit', 'Bitiş')}
+        {time('bas', t('Başlangıç'))}
+        {time('bit', t('Bitiş'))}
         {error && (
           <p className="hata" role="alert">
             {error}
@@ -112,7 +114,7 @@ function ExtraDialog({ student, edit, first, close }: BenProps & { first: Draft;
         )}
         <div className="dugmeler">
           <button type="submit" className="ana">
-            Kaydet
+            {t('Kaydet')}
           </button>
           {draft.no !== undefined && (
             <button
@@ -122,11 +124,11 @@ function ExtraDialog({ student, edit, first, close }: BenProps & { first: Draft;
                 close();
               }}
             >
-              Sil
+              {t('Sil')}
             </button>
           )}
           <button type="button" onClick={close}>
-            Vazgeç
+            {t('Vazgeç')}
           </button>
         </div>
       </form>
@@ -148,7 +150,7 @@ function Suggest({ student, edit }: BenProps) {
       value={clock(plan[key][end])}
       save={(text) => {
         const value = minutes(text);
-        if (value === null) return '17:00 gibi yaz';
+        if (value === null) return t('17:00 gibi yaz');
         change({ [key]: plan[key].with(end, value) });
       }}
     />
@@ -159,7 +161,7 @@ function Suggest({ student, edit }: BenProps) {
       <select value={plan[key]} onChange={(event) => change({ [key]: Number(event.target.value) })}>
         {values.map((value) => (
           <option key={value} value={value}>
-            {value} dakika
+            {t('{0} dakika', value)}
           </option>
         ))}
       </select>
@@ -169,10 +171,10 @@ function Suggest({ student, edit }: BenProps) {
 
   return (
     <details className="bolum">
-      <summary>Çalışma saatlerini öner</summary>
-      <p className="soluk">Boş saatlerine dağıtır, dolu yere yazmaz. Sonucu elle değiştirebilir ya da geri alabilirsin.</p>
+      <summary>{t('Çalışma saatlerini öner')}</summary>
+      <p className="soluk">{t('Boş saatlerine dağıtır, dolu yere yazmaz. Sonucu elle değiştirebilir ya da geri alabilirsin.')}</p>
       <fieldset className="secim">
-        <legend>Hangi dersleri çalışacaksın?</legend>
+        <legend>{t('Hangi dersleri çalışacaksın?')}</legend>
         {student.dersler.map((lesson) => (
           <label key={lesson.no}>
             <input type="checkbox" checked={plan.dersler.includes(lesson.no)} onChange={() => change({ dersler: toggle(plan.dersler, lesson.no) })} />
@@ -181,32 +183,32 @@ function Suggest({ student, edit }: BenProps) {
         ))}
       </fieldset>
       <fieldset className="secim">
-        <legend>Hangi günler?</legend>
+        <legend>{t('Hangi günler?')}</legend>
         {WEEK.map((gun) => (
           <label key={gun}>
-            <input type="checkbox" aria-label={gun} checked={plan.gunler.includes(gun)} onChange={() => change({ gunler: toggle(plan.gunler, gun) })} />
-            {shortDays[gun]}
+            <input type="checkbox" aria-label={t(gun)} checked={plan.gunler.includes(gun)} onChange={() => change({ gunler: toggle(plan.gunler, gun) })} />
+            {shortDay(gun)}
           </label>
         ))}
       </fieldset>
       <div className="satir">
-        {select('sinir', 'Günde en çok', MINUTES)}
-        {select('sure', 'Bir oturuş', [25, 30, 40, 50, 60])}
-        {select('mola', 'Ara', [5, 10, 15, 30])}
+        {select('sinir', t('Günde en çok'), MINUTES)}
+        {select('sure', t('Bir oturuş'), [25, 30, 40, 50, 60])}
+        {select('mola', t('Ara'), [5, 10, 15, 30])}
       </div>
       <div className="satir">
-        <span>Hafta içi</span>
-        {clockField('haftaIci', 0, 'Hafta içi en erken')}
-        <span>ile</span>
-        {clockField('haftaIci', 1, 'Hafta içi en geç')}
-        <span>arası</span>
+        <span>{t('Hafta içi')}</span>
+        {clockField('haftaIci', 0, t('Hafta içi en erken'))}
+        <span>{t('ile')}</span>
+        {clockField('haftaIci', 1, t('Hafta içi en geç'))}
+        <span>{t('arası')}</span>
       </div>
       <div className="satir">
-        <span>Hafta sonu</span>
-        {clockField('haftaSonu', 0, 'Hafta sonu en erken')}
-        <span>ile</span>
-        {clockField('haftaSonu', 1, 'Hafta sonu en geç')}
-        <span>arası</span>
+        <span>{t('Hafta sonu')}</span>
+        {clockField('haftaSonu', 0, t('Hafta sonu en erken'))}
+        <span>{t('ile')}</span>
+        {clockField('haftaSonu', 1, t('Hafta sonu en geç'))}
+        <span>{t('arası')}</span>
       </div>
       <div className="dugmeler">
         <button
@@ -217,14 +219,14 @@ function Suggest({ student, edit }: BenProps) {
             const next = suggest(student, plan);
             const count = next.disi.filter((extra) => extra.oneri).length;
             edit(() => next);
-            setResult(count > 0 ? `${count} çalışma saati yazıldı, yukarıda “öneri” diye görünüyor.` : 'Bu ayarlarla boş saat bulunamadı.');
+            setResult(count > 0 ? t('{0} çalışma saati yazıldı, yukarıda “öneri” diye görünüyor.', count) : t('Bu ayarlarla boş saat bulunamadı.'));
           }}
         >
-          Öner
+          {t('Öner')}
         </button>
         {suggested && (
           <button type="button" onClick={() => edit((old) => ({ ...old, disi: old.disi.filter((extra) => !extra.oneri) }))}>
-            Önerileri sil
+            {t('Önerileri sil')}
           </button>
         )}
       </div>

@@ -1,3 +1,4 @@
+import { dil } from './dil.ts';
 import type { Engine } from './engine.ts';
 import type { Block, Doc, Faults, Line, Reason, School, SearchState, Violation } from './types.ts';
 import type { Job, Report } from './worker.ts';
@@ -204,7 +205,7 @@ export class Store {
     };
     this.#set({ solving: { state: 'araniyor', repair }, outcome: null, moved: nobody });
     this.#seed += 1;
-    worker.postMessage({ school: doc.okul, before, seed: this.#seed, patience: repair ? 5000 : 30_000 } satisfies Job);
+    worker.postMessage({ school: doc.okul, dil, before, seed: this.#seed, patience: repair ? 5000 : 30_000 } satisfies Job);
   }
 
   #finish(repaired: boolean, best: boolean): void {

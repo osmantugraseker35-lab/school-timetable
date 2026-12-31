@@ -1,4 +1,5 @@
 /** Öğrenci programını bu cihazda saklar, geri al ve yinele tutar. */
+import { t } from './dil.ts';
 import { emptyStudent, readStudent, type Student } from './ogrenci.ts';
 
 const KEY = 'cizelge-ogrenci';
@@ -29,7 +30,7 @@ export class StudentStore {
       text = box?.getItem(KEY) ?? null;
       if (text) student = readStudent(text) ?? emptyStudent;
     } catch {
-      problem = 'Eski kaydın okunamadı. Bir kopyası ayrıca saklandı.';
+      problem = t('Eski kaydın okunamadı. Bir kopyası ayrıca saklandı.');
       if (text) this.#write(`${KEY}-yedek`, text);
     }
     this.#state = { student, canUndo: false, canRedo: false, problem };
@@ -53,7 +54,7 @@ export class StudentStore {
 
   #set(student: Student): void {
     const saved = this.#write(KEY, JSON.stringify(student));
-    const problem = saved ? '' : 'Tarayıcı kaydetmeye izin vermiyor. Kapatmadan önce “Dosyaya kaydet” ile sakla.';
+    const problem = saved ? '' : t('Tarayıcı kaydetmeye izin vermiyor. Kapatmadan önce “Dosyaya kaydet” ile sakla.');
     this.#state = { student, canUndo: this.#past.length > 0, canRedo: this.#future.length > 0, problem };
     for (const listener of this.#listeners) listener();
   }

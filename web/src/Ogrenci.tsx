@@ -6,6 +6,7 @@ import { BenDersler } from './BenDersler.tsx';
 import { BenDisi } from './BenDisi.tsx';
 import { BenHafta } from './BenHafta.tsx';
 import { BenKurulum } from './BenKurulum.tsx';
+import { t } from './dil.ts';
 import { readDoc } from './edit.ts';
 import { download } from './export.ts';
 import type { Shelf } from './kayit.ts';
@@ -14,7 +15,7 @@ import { clashes, readStudent, type Student } from './ogrenci.ts';
 import type { StudentStore } from './ogrenciKayit.ts';
 import type { Doc } from './types.ts';
 
-const TABS = { bugun: 'Bugün', hafta: 'Haftam', dersler: 'Derslerim', disari: 'Okul dışı', cikti: 'Kaydet, yazdır' } as const;
+const TABS = { bugun: t('Bugün'), hafta: t('Haftam'), dersler: t('Derslerim'), disari: t('Okul dışı'), cikti: t('Kaydet, yazdır') };
 type Tab = keyof typeof TABS;
 
 export interface BenProps {
@@ -23,7 +24,7 @@ export interface BenProps {
 }
 
 const save = (student: Student) =>
-  download(`${student.ad ? `${student.ad} ` : ''}ders programım.json`.replaceAll(/[\\/:*?"<>|]/g, '-'), JSON.stringify(student), 'application/json');
+  download(`${student.ad ? `${student.ad} ` : ''}${t('ders programım.json')}`.replaceAll(/[\\/:*?"<>|]/g, '-'), JSON.stringify(student), 'application/json');
 
 function useTab(first: Tab): Tab {
   const hash = useSyncExternalStore(
@@ -59,7 +60,7 @@ export function Ogrenci({ store, shelf, school, mode, setMode }: { store: Studen
       if (next) store.edit(() => next);
       else setOpened({ name: file.name, doc: readDoc(text) });
     } catch (failure) {
-      setError(failure instanceof SyntaxError ? `${file.name} açılamadı. Bu sayfadan kaydedilmiş, adı .json ile biten bir dosya seç.` : (failure as Error).message);
+      setError(failure instanceof SyntaxError ? t('{0} açılamadı. Bu sayfadan kaydedilmiş, adı .json ile biten bir dosya seç.', file.name) : (failure as Error).message);
     }
   };
 
@@ -95,11 +96,11 @@ export function Ogrenci({ store, shelf, school, mode, setMode }: { store: Studen
     >
       <header className="ust">
         <div className="acik-program">
-          <h1>çizelge</h1>
+          <h1>{t('çizelge')}</h1>
           <ModeBar mode={mode} setMode={setMode} />
         </div>
         {started && (
-          <nav aria-label="Bölümler">
+          <nav aria-label={t('Bölümler')}>
             {Object.entries(TABS).map(([key, label]) => (
               <a key={key} href={`#ben-${key}`} aria-current={key === tab ? 'page' : undefined}>
                 {label}
@@ -109,16 +110,16 @@ export function Ogrenci({ store, shelf, school, mode, setMode }: { store: Studen
         )}
         <div className="islemler">
           <button type="button" title="Ctrl+S" disabled={!started} onClick={toFile}>
-            Dosyaya kaydet
+            {t('Dosyaya kaydet')}
           </button>
           <button type="button" title="Ctrl+O" onClick={() => picker.current?.click()}>
-            Aç
+            {t('Aç')}
           </button>
           <button type="button" disabled={!canUndo} onClick={() => store.undo()}>
-            Geri al
+            {t('Geri al')}
           </button>
           <button type="button" disabled={!canRedo} onClick={() => store.redo()}>
-            Yinele
+            {t('Yinele')}
           </button>
         </div>
       </header>
@@ -127,7 +128,7 @@ export function Ogrenci({ store, shelf, school, mode, setMode }: { store: Studen
           ref={picker}
           type="file"
           accept=".json,application/json"
-          aria-label="Program dosyası"
+          aria-label={t('Program dosyası')}
           hidden
           onChange={(event) => {
             void openFile(event.target.files?.[0]);
@@ -142,7 +143,7 @@ export function Ogrenci({ store, shelf, school, mode, setMode }: { store: Studen
         <div role="status">
           {lines.length > 0 && (
             <div className="uyari">
-              <p>Bir bak. Hiçbir şey kendiliğinden değiştirilmedi.</p>
+              <p>{t('Bir bak. Hiçbir şey kendiliğinden değiştirilmedi.')}</p>
               <ul>
                 {lines.map((line) => (
                   <li key={line}>{line}</li>
@@ -161,7 +162,7 @@ export function Ogrenci({ store, shelf, school, mode, setMode }: { store: Studen
               <>
                 <BenDersler student={student} edit={edit} />
                 <details className="bolum">
-                  <summary>Sınıfımı değiştir ya da okulun programından al</summary>
+                  <summary>{t('Sınıfımı değiştir ya da okulun programından al')}</summary>
                   {setup}
                 </details>
               </>

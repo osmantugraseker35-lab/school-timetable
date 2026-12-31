@@ -1,5 +1,6 @@
 import { useState } from 'react';
 
+import { t } from './dil.ts';
 import { courseHours, dayCounts, rename, resize, setDays } from './edit.ts';
 import { Field } from './Field.tsx';
 import { gradeName, KINDS } from './mufredat.ts';
@@ -41,8 +42,8 @@ export function Names({ store, school }: { store: Store; school: School }) {
   );
   return (
     <div className="sinirlar okul-adi">
-      {field('ad', 'Okulun adı', 'Çıktıların başında yazar')}
-      {field('mudur', 'Müdürün adı', 'İmza yerinde yazar')}
+      {field('ad', t('Okulun adı'), t('Çıktıların başında yazar'))}
+      {field('mudur', t('Müdürün adı'), t('İmza yerinde yazar'))}
     </div>
   );
 }
@@ -65,19 +66,19 @@ function Classes({ store, state }: Props) {
 
   return (
     <>
-      <h2>1. Sınıflar</h2>
-      {kinds.length === 0 && <p>Okulun türünü seç, sonra her düzeyde kaç şube olduğunu yaz. Dersler ve saatleri MEB çizelgesinden hazır gelir, hepsini sonradan değiştirebilirsin.</p>}
+      <h2>{t('1. Sınıflar')}</h2>
+      {kinds.length === 0 && <p>{t('Okulun türünü seç, sonra her düzeyde kaç şube olduğunu yaz. Dersler ve saatleri MEB çizelgesinden hazır gelir, hepsini sonradan değiştirebilirsin.')}</p>}
       {kinds.map((tur) => {
         const kind = tur ? KINDS[tur] : undefined;
         return (
           <div key={tur ?? ''} className="tur">
-            <h3>{kind?.ad ?? 'Okul türü seçilmemiş sınıflar'}</h3>
+            <h3>{kind ? t(kind.ad) : t('Okul türü seçilmemiş sınıflar')}</h3>
             <div className="subeler">
               {rows(tur).map((group) => (
                 <div key={String(group.duzey)}>
-                  <span>{group.duzey === null ? 'Öteki' : gradeName(group.duzey)}</span>
+                  <span>{group.duzey === null ? t('Öteki') : gradeName(group.duzey)}</span>
                   <Stepper
-                    label={`${kind?.ad ?? ''} ${group.duzey === null ? 'öteki' : gradeName(group.duzey)} şube sayısı`}
+                    label={t('{0} şube sayısı', `${kind ? t(kind.ad) : ''} ${group.duzey === null ? t('Öteki') : gradeName(group.duzey)}`)}
                     value={group.siniflar.length}
                     max={26}
                     change={(count) =>
@@ -91,13 +92,13 @@ function Classes({ store, state }: Props) {
                       })
                     }
                   />
-                  <span className="soluk">{group.siniflar.length > 0 ? `${group.siniflar.join(', ')}: ${hours(group.siniflar)} saat` : 'şube yok'}</span>
+                  <span className="soluk">{group.siniflar.length > 0 ? t('{0}: {1} saat', group.siniflar.join(', '), hours(group.siniflar)) : t('şube yok')}</span>
                 </div>
               ))}
             </div>
             {kind && (
               <p className="not">
-                Ders saatleri: Talim ve Terbiye Kurulu, {kind.karar}. {kind.not}
+                {t('Ders saatleri: Talim ve Terbiye Kurulu, {0}.', t(kind.karar))} {kind.not && t(kind.not)}
               </p>
             )}
           </div>
@@ -105,14 +106,14 @@ function Classes({ store, state }: Props) {
       })}
       {missing.length > 0 && (
         <label className="satir">
-          {kinds.length === 0 ? 'Okul türü' : 'Başka okul türü ekle'}
+          {kinds.length === 0 ? t('Okul türü') : t('Başka okul türü ekle')}
           <select value="" onChange={(event) => setAdded([...added, event.target.value])}>
             <option value="" disabled>
-              Seç
+              {t('Seç')}
             </option>
             {missing.map(([key, { ad }]) => (
               <option key={key} value={key}>
-                {ad}
+                {t(ad)}
               </option>
             ))}
           </select>
@@ -129,17 +130,17 @@ function Teachers({ store, state }: Props) {
   const open = school.dersler.reduce((sum, course) => sum + (course.ogretmenler.length === 0 ? courseHours(course) : 0), 0);
   return (
     <>
-      <h2>3. Öğretmenler</h2>
-      <p>Her branşta kaç öğretmen olduğunu ayarla, adlarını kutulara yaz. Dersler aralarında kendiliğinden bölüşülür.</p>
+      <h2>{t('3. Öğretmenler')}</h2>
+      <p>{t('Her branşta kaç öğretmen olduğunu ayarla, adlarını kutulara yaz. Dersler aralarında kendiliğinden bölüşülür.')}</p>
       <div className="dugmeler">
         {open > 0 && (
           <button type="button" className="ana" onClick={() => store.edit(fillStaff)}>
-            Gereken öğretmenleri ekle
+            {t('Gereken öğretmenleri ekle')}
           </button>
         )}
         {school.ogretmenler.length > 0 && (
           <button type="button" onClick={() => store.edit((doc) => balance(doc).doc)}>
-            Saatleri eşit dağıt
+            {t('Saatleri eşit dağıt')}
           </button>
         )}
       </div>
@@ -147,9 +148,9 @@ function Teachers({ store, state }: Props) {
         <table className="tablo branslar">
           <thead>
             <tr>
-              <th scope="col">Branş</th>
-              <th scope="col">Kaç öğretmen</th>
-              <th scope="col">Adları ve haftalık saatleri</th>
+              <th scope="col">{t('Branş')}</th>
+              <th scope="col">{t('Kaç öğretmen')}</th>
+              <th scope="col">{t('Adları ve haftalık saatleri')}</th>
             </tr>
           </thead>
           <tbody>
@@ -158,24 +159,24 @@ function Teachers({ store, state }: Props) {
                 <td>
                   {branch.ad}
                   <br />
-                  <span className="soluk">{branch.saat} saat ders</span>
+                  <span className="soluk">{t('{0} saat ders', branch.saat)}</span>
                 </td>
                 <td>
                   <Stepper
-                    label={`${branch.ad} öğretmen sayısı`}
+                    label={t('{0} öğretmen sayısı', branch.ad)}
                     value={branch.ogretmenler.length}
                     max={60}
                     change={(count) => store.edit((doc) => setStaff(doc, branch.ad, count))}
                   />
-                  {branch.bos > 0 && <p className="hata">{branch.bos} saat boşta</p>}
-                  {branch.ogretmenler.length < needed(school, branch) && (branch.bos > 0 || branch.ogretmenler.some((member) => member.yuk > member.sinir)) && <p className="hata">en az {needed(school, branch)} gerekir</p>}
+                  {branch.bos > 0 && <p className="hata">{t('{0} saat boşta', branch.bos)}</p>}
+                  {branch.ogretmenler.length < needed(school, branch) && (branch.bos > 0 || branch.ogretmenler.some((member) => member.yuk > member.sinir)) && <p className="hata">{t('en az {0} gerekir', needed(school, branch))}</p>}
                 </td>
                 <td>
                   <ul className="ad-kutulari">
                     {branch.ogretmenler.map((member) => (
                       <li key={member.ad}>
                         <TeacherName store={store} school={school} ad={member.ad} />
-                        <span className={member.yuk > member.sinir ? 'hata' : 'soluk'}>{member.yuk} saat</span>
+                        <span className={member.yuk > member.sinir ? 'hata' : 'soluk'}>{t('{0} saat', member.yuk)}</span>
                       </li>
                     ))}
                   </ul>
@@ -191,15 +192,15 @@ function Teachers({ store, state }: Props) {
 
 /** Adı yazılmamış öğretmende kutu boş durur, geçici adı silik yazar. */
 function TeacherName({ store, school, ad }: { store: Store; school: School; ad: string }) {
-  const nameless = /öğretmeni \d+$/.test(ad);
+  const nameless = /(öğretmeni|teacher) \d+$/.test(ad);
   return (
     <Field
-      aria-label={`${ad}: adı`}
+      aria-label={t('{0}: adı', ad)}
       value={nameless ? '' : ad}
-      placeholder={nameless ? 'Adını yaz' : undefined}
+      placeholder={nameless ? t('Adını yaz') : undefined}
       save={(next) => {
-        if (!next) return nameless ? undefined : 'Ad boş olamaz';
-        if (school.ogretmenler.some((other) => other.ad === next)) return `${next} zaten var`;
+        if (!next) return nameless ? undefined : t('Ad boş olamaz');
+        if (school.ogretmenler.some((other) => other.ad === next)) return t('{0} zaten var', next);
         store.edit((doc) => rename(doc, 'ogretmenler', ad, next));
       }}
     />
@@ -216,9 +217,9 @@ function Week({ store, state }: Props) {
   });
   return (
     <>
-      <h2>2. Günler ve zil saatleri</h2>
+      <h2>{t('2. Günler ve zil saatleri')}</h2>
       <fieldset className="gunler">
-        <legend>Ders yapılan günler</legend>
+        <legend>{t('Ders yapılan günler')}</legend>
         {DAYS.map((day) => (
           <label key={day}>
             <input
@@ -227,20 +228,20 @@ function Week({ store, state }: Props) {
               disabled={school.gunler.length === 1 && school.gunler.includes(day)}
               onChange={(event) => week(DAYS.filter((other) => (other === day ? event.target.checked : school.gunler.includes(other))), school.ogle)}
             />
-            {day}
+            {t(day)}
           </label>
         ))}
       </fieldset>
-      <DayCounts days={school.gunler} counts={counts} label="Hangi gün kaç ders" change={(next) => store.edit((doc) => setDays(doc, () => true, next))} />
-      <p className="not">Bir sınıfın günü ötekilerden kısa ya da uzunsa kendi sayfasından değiştir.</p>
+      <DayCounts days={school.gunler} counts={counts} label={t('Hangi gün kaç ders')} change={(next) => store.edit((doc) => setDays(doc, () => true, next))} />
+      <p className="not">{t('Bir sınıfın günü ötekilerden kısa ya da uzunsa kendi sayfasından değiştir.')}</p>
       <div className="sinirlar">
         <label>
-          Öğle arası
+          {t('Öğle arası')}
           <select value={school.ogle ?? ''} onChange={(event) => week(school.gunler, Number(event.target.value) || undefined)}>
-            <option value="">Yok</option>
+            <option value="">{t('Yok')}</option>
             {Array.from({ length: school.saat - 1 }, (_, at) => (
               <option key={at} value={at + 1}>
-                {at + 1}. dersten sonra
+                {t('{0}. dersten sonra', at + 1)}
               </option>
             ))}
           </select>
@@ -257,7 +258,7 @@ export function Bells({ school, save, required }: { school: Pick<School, 'zil' |
   if (!zil) {
     return (
       <button type="button" onClick={() => save(ring(saat, ogle, usual))}>
-        Zil saatlerini yaz
+        {t('Zil saatlerini yaz')}
       </button>
     );
   }
@@ -271,7 +272,7 @@ export function Bells({ school, save, required }: { school: Pick<School, 'zil' |
         value={String(now[key])}
         save={(text) => {
           const value = Number(text);
-          if (!Number.isInteger(value) || value < least || value > 180) return `${least} ile 180 arasında olmalı`;
+          if (!Number.isInteger(value) || value < least || value > 180) return t('{0} ile {1} arasında olmalı', least, 180);
           save(ring(saat, ogle, { ...now, [key]: value } satisfies Rhythm));
         }}
       />
@@ -279,12 +280,12 @@ export function Bells({ school, save, required }: { school: Pick<School, 'zil' |
   );
   const cell = (hour: number, end: 0 | 1) => (
     <Field
-      aria-label={`${hour + 1}. dersin ${end ? 'bitişi' : 'başlangıcı'}`}
+      aria-label={end ? t('{0}. dersin bitişi', hour + 1) : t('{0}. dersin başlangıcı', hour + 1)}
       size={5}
       value={zil[hour]![end]}
       save={(text) => {
         const at = minutes(text);
-        if (at === null) return '08:30 gibi yaz';
+        if (at === null) return t('08:30 gibi yaz');
         save(setBell(zil, hour, end, at));
       }}
     />
@@ -293,20 +294,20 @@ export function Bells({ school, save, required }: { school: Pick<School, 'zil' |
     <>
       <div className="sinirlar">
         <label>
-          İlk ders
+          {t('İlk ders')}
           <Field
             size={5}
             value={clock(now.ilk)}
             save={(text) => {
               const ilk = minutes(text);
-              if (ilk === null) return '08:30 gibi yaz';
+              if (ilk === null) return t('08:30 gibi yaz');
               save(shiftBells(zil, ilk));
             }}
           />
         </label>
-        {length('ders', 'Ders kaç dakika', 10)}
-        {length('teneffus', 'Teneffüs kaç dakika', 0)}
-        {ogle && length('ogle', 'Öğle arası kaç dakika', 0)}
+        {length('ders', t('Ders kaç dakika'), 10)}
+        {length('teneffus', t('Teneffüs kaç dakika'), 0)}
+        {ogle && length('ogle', t('Öğle arası kaç dakika'), 0)}
       </div>
       {timeWarnings(zil).map((line) => (
         <p key={line} className="hata">
@@ -316,16 +317,16 @@ export function Bells({ school, save, required }: { school: Pick<School, 'zil' |
       <ol className="zil">
         {zil.map((_, hour) => (
           <li key={hour} className={hour === ogle ? 'ogle' : undefined}>
-            <span>{hour + 1}. ders</span>
+            <span>{t('{0}. ders', hour + 1)}</span>
             {cell(hour, 0)}
-            <span>ile</span>
+            <span>–</span>
             {cell(hour, 1)}
           </li>
         ))}
       </ol>
       {!required && (
         <button type="button" onClick={() => save(undefined)}>
-          Saatleri programa yazma
+          {t('Saatleri programa yazma')}
         </button>
       )}
     </>
@@ -338,16 +339,16 @@ function Rooms({ store, state }: Props) {
     store.edit((doc) => ({ ...doc, okul: { ...doc.okul, derslikler: change(doc.okul.derslikler) } }));
   return (
     <>
-      <h2>4. Ortak derslikler</h2>
-      <p>Spor salonu, laboratuvar gibi birkaç sınıfın sırayla kullandığı yerler. Yoksa boş bırak, sınıfların kendi odasını yazma.</p>
+      <h2>{t('4. Ortak derslikler')}</h2>
+      <p>{t('Spor salonu, laboratuvar gibi birkaç sınıfın sırayla kullandığı yerler. Yoksa boş bırak, sınıfların kendi odasını yazma.')}</p>
       {school.derslikler.length > 0 && (
         <div className="tablo-kap">
           <table className="tablo">
             <thead>
               <tr>
-                <th scope="col">Derslik</th>
-                <th scope="col">Aynı anda kaç ders</th>
-                <th scope="col">Haftada saat</th>
+                <th scope="col">{t('Derslik')}</th>
+                <th scope="col">{t('Aynı anda kaç ders')}</th>
+                <th scope="col">{t('Haftada saat')}</th>
                 <td />
               </tr>
             </thead>
@@ -360,17 +361,17 @@ function Rooms({ store, state }: Props) {
                   <tr key={room.ad}>
                     <td>
                       <Field
-                        aria-label="Derslik"
+                        aria-label={t('Derslik')}
                         value={room.ad}
                         save={(ad) => {
-                          if (!ad) return 'Ad boş olamaz';
-                          if (school.derslikler.some((other) => other.ad === ad)) return `${ad} zaten var`;
+                          if (!ad) return t('Ad boş olamaz');
+                          if (school.derslikler.some((other) => other.ad === ad)) return t('{0} zaten var', ad);
                           store.edit((doc) => rename(doc, 'derslikler', room.ad, ad));
                         }}
                       />
                     </td>
                     <td>
-                      <Stepper label={`${room.ad}: aynı anda kaç ders`} value={room.adet} min={1} change={(adet) => setRooms((rooms) => rooms.with(id, { ...room, adet }))} />
+                      <Stepper label={t('{0}: aynı anda kaç ders', room.ad)} value={room.adet} min={1} change={(adet) => setRooms((rooms) => rooms.with(id, { ...room, adet }))} />
                     </td>
                     <td className={used > most ? 'hata' : undefined}>
                       {used} / {most}
@@ -389,7 +390,7 @@ function Rooms({ store, state }: Props) {
                           }))
                         }
                       >
-                        Sil
+                        {t('Sil')}
                       </button>
                     </td>
                   </tr>
@@ -403,13 +404,13 @@ function Rooms({ store, state }: Props) {
         type="button"
         onClick={() =>
           setRooms((rooms) => {
-            let ad = 'Yeni derslik';
-            for (let count = 2; rooms.some((room) => room.ad === ad); count++) ad = `Yeni derslik ${count}`;
+            let ad = t('Yeni derslik');
+            for (let count = 2; rooms.some((room) => room.ad === ad); count++) ad = `${t('Yeni derslik')} ${count}`;
             return [...rooms, { ad, adet: 1 }];
           })
         }
       >
-        Derslik ekle
+        {t('Derslik ekle')}
       </button>
     </>
   );

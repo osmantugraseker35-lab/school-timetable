@@ -93,6 +93,16 @@ textarea {
   color: inherit;
 }
 
+/* İngilizce okul türü adları uzun, seçim kutusu sayfayı genişletmesin. */
+.haftalik thead small {
+  white-space: normal;
+}
+
+select {
+  max-width: 100%;
+  min-width: 0;
+}
+
 button,
 .dugme {
   padding: 0.4rem 0.85rem;
@@ -378,8 +388,12 @@ h3 {
 }
 
 .adim button {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
   width: 2.3rem;
-  padding-inline: 0;
+  height: 2.3rem;
+  padding: 0;
 }
 
 .adim > button:first-child {
@@ -395,7 +409,8 @@ h3 {
 .adim .alan input,
 .tablo tbody .adim input {
   width: 2.6rem;
-  padding-inline: 0;
+  height: 2.3rem;
+  padding: 0;
   border-color: var(--kalin);
   border-inline: 0;
   border-radius: 0;
@@ -1096,6 +1111,7 @@ h3 {
 
 .ayrinti {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   align-content: start;
   justify-items: start;
   gap: 0.9rem;
@@ -1207,6 +1223,7 @@ h3 {
 
 .okul {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   justify-items: start;
   gap: 0.9rem;
   max-width: 56rem;
@@ -1419,6 +1436,7 @@ h3 {
 
 .secimler select {
   max-width: 100%;
+  min-width: 0;
 }
 
 .yonerge {
@@ -1665,12 +1683,18 @@ button.renkli {
   font-variant-numeric: tabular-nums;
 }
 
+.cip small {
+  padding-inline: 0.35rem;
+  font-variant-numeric: tabular-nums;
+}
+
 .cip .adim button {
   justify-content: center;
 }
 
 .cip > div > button {
   margin-inline-start: auto;
+  min-height: 2.3rem;
   padding-inline: 0.5rem;
 }
 

@@ -1,8 +1,8 @@
+import { shortDay, t } from './dil.ts';
 import type { Store } from './store.ts';
 import type { School, Wish } from './types.ts';
-import { shortDays } from './Week.tsx';
 
-const choices = { '': 'Fark etmez', sabah: 'Sabah', ogledenSonra: 'Öğleden sonra', ilkSonGun: 'Haftanın ilk ve son günü', kendim: 'Kendim işaretleyeceğim' } as const;
+const choices = { '': t('Fark etmez'), sabah: t('Sabah'), ogledenSonra: t('Öğleden sonra'), ilkSonGun: t('Haftanın ilk ve son günü'), kendim: t('Kendim işaretleyeceğim') };
 
 /** Hangi ders günün neresine konsun. */
 export function Wishes({ store, school }: { store: Store; school: School }) {
@@ -14,7 +14,7 @@ export function Wishes({ store, school }: { store: Store; school: School }) {
     });
   return (
     <>
-      <p className="not">Seçtiğin ders olabildiğince o saatlere konur. Hepsi sığmazsa kalanı başka saate gider, program yine yapılır. Değişiklik, programı yeniden yapınca işler.</p>
+      <p className="not">{t('Seçtiğin ders olabildiğince o saatlere konur. Hepsi sığmazsa kalanı başka saate gider, program yine yapılır. Değişiklik, programı yeniden yapınca işler.')}</p>
       <ul className="tercihler">
         {names.map((ad) => {
           const wish = school.tercih?.[ad];
@@ -45,11 +45,11 @@ export function Wishes({ store, school }: { store: Store; school: School }) {
 function Hours({ school, ad, except, save }: { school: School; ad: string; except: number[]; save: (slots: number[]) => void }) {
   return (
     <table className="hafta">
-      <caption>Bu dersin konmasını istemediğin saatlere tıkla</caption>
+      <caption>{t('Bu dersin konmasını istemediğin saatlere tıkla')}</caption>
       <tbody>
         {school.gunler.map((day, row) => (
           <tr key={day}>
-            <th scope="row">{shortDays[day] ?? day}</th>
+            <th scope="row">{shortDay(day)}</th>
             {Array.from({ length: school.saat }, (_, hour) => {
               const slot = row * school.saat + hour;
               const off = except.includes(slot);
@@ -59,7 +59,7 @@ function Hours({ school, ad, except, save }: { school: School; ad: string; excep
                     type="button"
                     data-durum={off ? 'istemiyor' : 'bos'}
                     aria-pressed={off}
-                    aria-label={`${ad}, ${day} ${hour + 1}. ders: konmasın`}
+                    aria-label={t('{0}, {1} {2}. ders: konmasın', ad, t(day), hour + 1)}
                     onClick={() => save(off ? except.filter((other) => other !== slot) : [...except, slot].sort((a, b) => a - b))}
                   >
                     {hour + 1}

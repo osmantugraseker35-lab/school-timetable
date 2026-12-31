@@ -1,13 +1,14 @@
 import { useEffect, useRef, useState } from 'react';
 
 import { CourseTable } from './CourseTable.tsx';
+import { t } from './dil.ts';
 import { addCourses, blockProblem, courseHours, parsePasted, removeCourses, setCourse, sortClasses, spread } from './edit.ts';
 import { Field } from './Field.tsx';
 import { fillIn } from './share.ts';
 import type { State, Store } from './store.ts';
 import { Wishes } from './Wishes.tsx';
 
-const VIEWS = { hepsi: 'Bütün sınıflar', tek: 'Tek sınıf', zaman: 'Ders zamanı' } as const;
+const VIEWS = { hepsi: t('Bütün sınıflar'), tek: t('Tek sınıf'), zaman: t('Ders zamanı') };
 
 export function Courses({ store, state, open }: { store: Store; state: State; open: number }) {
   const { okul: school } = state.doc;
@@ -39,7 +40,7 @@ export function Courses({ store, state, open }: { store: Store; state: State; op
     <section className="dersler">
       <div className="serit">
         {groups.length > 0 && (
-          <fieldset className="ikili" aria-label="Görünüm">
+          <fieldset className="ikili" aria-label={t('Görünüm')}>
             {(Object.keys(VIEWS) as (keyof typeof VIEWS)[]).map((key) => (
               <label key={key}>
                 <input type="radio" name="gorunum" checked={view === key} onChange={() => setView(key)} />
@@ -50,7 +51,7 @@ export function Courses({ store, state, open }: { store: Store; state: State; op
         )}
         {groups.length > 0 && view === 'tek' && (
           <label>
-            Sınıf{' '}
+            {t('Sınıf')}{' '}
             <select value={shown} onChange={(event) => setGroup(event.target.value)}>
               {groups.map((name) => (
                 <option key={name}>{name}</option>
@@ -59,10 +60,10 @@ export function Courses({ store, state, open }: { store: Store; state: State; op
           </label>
         )}
         <p className={view === 'tek' && total > room ? 'hata durum' : 'durum'}>
-          {groups.length === 0 ? 'Listeyi yapıştır ya da Okul sekmesinden sınıfları aç.' : view === 'hepsi' ? 'Her kutu o sınıfın o dersten haftalık saati. Boş kutuya saat yazınca ders eklenir, silince kalkar.' : view === 'zaman' ? 'Bir ders sabah mı olsun, öğleden sonra mı? İstemiyorsan dokunma.' : `${total} saat ders, ${room} saat yer var.`}
+          {groups.length === 0 ? t('Listeyi yapıştır ya da Okul sekmesinden sınıfları aç.') : view === 'hepsi' ? t('Her kutu o sınıfın o dersten haftalık saati. Boş kutuya saat yazınca ders eklenir, silince kalkar.') : view === 'zaman' ? t('Bir ders sabah mı olsun, öğleden sonra mı? İstemiyorsan dokunma.') : t('{0} saat ders, {1} saat yer var.', total, room)}
         </p>
         <button type="button" className={groups.length === 0 ? 'ana' : undefined} onClick={() => setPasting(true)}>
-          Excel’den yapıştır
+          {t('Excel’den yapıştır')}
         </button>
       </div>
 
@@ -74,8 +75,7 @@ export function Courses({ store, state, open }: { store: Store; state: State; op
         <>
           <CourseTable store={store} doc={state.doc} name={shown} courses={list} target={wanted && open} targetRef={target} />
           <p className="not">
-            Günlere bölünüşü 2+2+1 ise ders üç ayrı güne iki, iki ve bir saat olarak konur. Ortak ders için sınıfları, aynı saatte iki gruba
-            ayrılan ders için öğretmenleri + ile ayır.
+            {t('Günlere bölünüşü 2+2+1 ise ders üç ayrı güne iki, iki ve bir saat olarak konur. Ortak ders için sınıfları, aynı saatte iki gruba ayrılan ders için öğretmenleri + ile ayır.')}
           </p>
         </>
       )}
@@ -100,8 +100,8 @@ function Matrix({ store, state }: { store: Store; state: State }) {
 
   const save = (sinif: string, ad: string, ids: number[], text: string): string | void => {
     const hours = text === '' ? 0 : Number(text);
-    if (!Number.isInteger(hours) || hours < 0 || hours > 40) return 'Sayı yaz';
-    if (ids.length > 1) return 'Bu ders birkaç öğretmene bölünmüş, sınıfın sayfasından değiştir';
+    if (!Number.isInteger(hours) || hours < 0 || hours > 40) return t('Sayı yaz');
+    if (ids.length > 1) return t('Bu ders birkaç öğretmene bölünmüş, sınıfın sayfasından değiştir');
     const dagilim = spread(hours, school.gunler.length);
     const problem = blockProblem(school, dagilim);
     if (problem) return problem;
@@ -120,7 +120,7 @@ function Matrix({ store, state }: { store: Store; state: State }) {
         <table className="matris">
           <thead>
             <tr>
-              <th scope="col">Ders</th>
+              <th scope="col">{t('Ders')}</th>
               {school.siniflar.map(({ ad }, at) => (
                 <th key={ad} scope="col">
                   <a href={`#siniflar/${at}`}>{ad}</a>
@@ -136,7 +136,7 @@ function Matrix({ store, state }: { store: Store; state: State }) {
                   const ids = cells.get(`${item.ad}|${ad}`) ?? [];
                   const none = ids.some((id) => school.dersler[id]!.ogretmenler.length === 0);
                   return (
-                    <td key={item.ad} data-bos={none ? '' : undefined} title={none ? 'Öğretmeni yok' : undefined}>
+                    <td key={item.ad} data-bos={none ? '' : undefined} title={none ? t('Öğretmeni yok') : undefined}>
                       <Field
                         inputMode="numeric"
                         aria-label={`${item.ad} ${ad}`}
@@ -151,7 +151,7 @@ function Matrix({ store, state }: { store: Store; state: State }) {
           </tbody>
           <tfoot>
             <tr>
-              <th scope="row">Toplam / yer</th>
+              <th scope="row">{t('Toplam / yer')}</th>
               {school.siniflar.map((item) => {
                 const total = school.dersler.reduce((sum, course) => sum + (course.siniflar.includes(item.ad) ? courseHours(course) : 0), 0);
                 const room = school.gunler.length * school.saat - (item.kapali?.length ?? 0);
@@ -175,8 +175,8 @@ function Matrix({ store, state }: { store: Store; state: State }) {
           box.value = '';
         }}
       >
-        <input name="yeni" aria-label="Yeni dersin adı" placeholder="Yeni dersin adı" />
-        <button type="submit">Satır ekle</button>
+        <input name="yeni" aria-label={t('Yeni dersin adı')} placeholder={t('Yeni dersin adı')} />
+        <button type="submit">{t('Satır ekle')}</button>
       </form>
     </>
   );
@@ -206,15 +206,15 @@ function Paste({ store, close }: { store: Store; close: () => void }) {
 
   return (
     <dialog ref={dialog} onClose={close} aria-labelledby="yapistir-baslik">
-      <h2 id="yapistir-baslik">Excel’den yapıştır</h2>
-      <p>Sütunlar sırayla: sınıf, ders, öğretmen, haftalık saat, derslik. Derslik boş kalabilir, başlık satırı atlanır.</p>
+      <h2 id="yapistir-baslik">{t('Excel’den yapıştır')}</h2>
+      <p>{t('Sütunlar sırayla: sınıf, ders, öğretmen, haftalık saat, derslik. Derslik boş kalabilir, başlık satırı atlanır.')}</p>
       <label>
-        <span className="gizli">Kopyalanan satırlar</span>
-        <textarea rows={10} value={text} onChange={(event) => setText(event.target.value)} placeholder={'9-A\tMatematik\tVildan Koç\t2+2+2\n9-A\tFizik\tKaan Sarı\t2'} />
+        <span className="gizli">{t('Kopyalanan satırlar')}</span>
+        <textarea rows={10} value={text} onChange={(event) => setText(event.target.value)} placeholder={t('9-A\tMatematik\tVildan Koç\t2+2+2\n9-A\tFizik\tKaan Sarı\t2')} />
       </label>
       {text.trim() && (
         <p role="status">
-          {courses.length} ders, {classes.size} sınıf okundu.
+          {t('{0} ders, {1} sınıf okundu.', courses.length, classes.size)}
         </p>
       )}
       {errors.length > 0 && (
@@ -222,19 +222,19 @@ function Paste({ store, close }: { store: Store; close: () => void }) {
           {errors.slice(0, 5).map((error) => (
             <li key={error}>{error}</li>
           ))}
-          {errors.length > 5 && <li>{errors.length - 5} satır daha okunamadı.</li>}
+          {errors.length > 5 && <li>{t('{0} satır daha okunamadı.', errors.length - 5)}</li>}
         </ul>
       )}
       <label className="kutu">
         <input type="checkbox" checked={replace} onChange={(event) => setReplace(event.target.checked)} />
-        Var olan dersleri sil, yerine bunları koy. Listede olmayan sınıflar ve öğretmenler de silinir
+        {t('Var olan dersleri sil, yerine bunları koy. Listede olmayan sınıflar ve öğretmenler de silinir')}
       </label>
       <div className="dugmeler">
         <button type="button" className="ana" disabled={courses.length === 0} onClick={insert}>
-          {courses.length > 0 ? `${courses.length} dersi ekle` : 'Ekle'}
+          {courses.length > 0 ? t('{0} dersi ekle', courses.length) : t('Ekle')}
         </button>
         <button type="button" onClick={close}>
-          Vazgeç
+          {t('Vazgeç')}
         </button>
       </div>
     </dialog>

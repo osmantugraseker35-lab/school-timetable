@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 
+import { t } from './dil.ts';
 import { bag, dayOf, nowAndNext, range, type Student, today } from './ogrenci.ts';
 
 export function BenBugun({ student }: { student: Student }) {
@@ -15,17 +16,17 @@ export function BenBugun({ student }: { student: Student }) {
   return (
     <div className="bugun">
       <section>
-        <h2>Bugün, {time.gun}</h2>
+        <h2>{t('Bugün, {0}', t(time.gun))}</h2>
         {entries.length > 0 && (
           <dl className="simdi">
-            <dt>Şimdi</dt>
-            <dd>{simdi.length > 0 ? simdi.map((entry) => `${entry.ad} (${range(entry.bas, entry.bit)})`).join(', ') : 'Boşsun'}</dd>
-            <dt>Sıradaki</dt>
-            <dd>{siradaki ? `${siradaki.ad} (${range(siradaki.bas, siradaki.bit)})` : 'Bugünlük bitti'}</dd>
+            <dt>{t('Şimdi')}</dt>
+            <dd>{simdi.length > 0 ? simdi.map((entry) => `${entry.ad} (${range(entry.bas, entry.bit)})`).join(', ') : t('Boşsun')}</dd>
+            <dt>{t('Sıradaki')}</dt>
+            <dd>{siradaki ? `${siradaki.ad} (${range(siradaki.bas, siradaki.bit)})` : t('Bugünlük bitti')}</dd>
           </dl>
         )}
         {entries.length === 0 ? (
-          <p>Bugün için yazılmış bir şey yok.</p>
+          <p>{t('Bugün için yazılmış bir şey yok.')}</p>
         ) : (
           <ol className="akis">
             {entries.map((entry, at) => (
@@ -40,7 +41,7 @@ export function BenBugun({ student }: { student: Student }) {
       </section>
       {tomorrow && (
         <section>
-          <h2>{tomorrow.gun} için çantana koy</h2>
+          <h2>{t('{0} için çantana koy', t(tomorrow.gun))}</h2>
           <ul className="canta">
             {tomorrow.dersler.map((name) => (
               <li key={name}>

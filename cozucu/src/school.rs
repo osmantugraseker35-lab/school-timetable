@@ -176,6 +176,28 @@ pub struct School {
     pub rooms: Vec<Room>,
     pub courses: Vec<Course>,
     pub day_names: Vec<String>,
+    /// Kurulan cümleler İngilizce olsun.
+    pub english: bool,
+}
+
+/// Arayüz İngilizceyse ilk kalıp, değilse ikincisi.
+macro_rules! say {
+    ($english:expr, $en:literal, $tr:literal $(, $($arg:tt)*)?) => {
+        if $english { format!($en $(, $($arg)*)?) } else { format!($tr $(, $($arg)*)?) }
+    };
+}
+pub(crate) use say;
+
+/// `1 hour`, `3 hours`
+pub(crate) fn many(count: usize, one: &str) -> String {
+    let ending = if count == 1 {
+        ""
+    } else if one.ends_with('s') {
+        "es"
+    } else {
+        "s"
+    };
+    format!("{count} {one}{ending}")
 }
 
 #[derive(Clone, Debug)]
@@ -239,21 +261,28 @@ impl Course {
 
 impl School {
     pub fn new(file: &SchoolFile) -> Result<School, String> {
+        School::read(file, false)
+    }
+
+    /// `english` ise hatalar ve sonradan kurulan cümleler İngilizcedir.
+    pub fn read(file: &SchoolFile, english: bool) -> Result<School, String> {
         let slots = file.days.len() * file.hours;
         if slots == 0 || file.days.len() > 7 || file.hours > 200 {
-            return Err("Haftada 1-7 gün, günde 1-200 ders olabilir.".into());
+            return Err(say!(english, "A week has 1-7 days and a day has 1-200 periods.", "Haftada 1-7 gün, günde 1-200 ders olabilir."));
         }
         if file.lunch.is_some_and(|lunch| lunch == 0 || lunch >= file.hours) {
-            return Err("Öğle arası günün ortasında bir yerde olmalı.".into());
+            return Err(say!(english, "The lunch break must be in the middle of the day.", "Öğle arası günün ortasında bir yerde olmalı."));
         }
-        let class_ids = numbered("sınıf", file.classes.iter().map(|class| &class.name))?;
-        let teacher_ids = numbered("öğretmen", file.teachers.iter().map(|teacher| &teacher.name))?;
-        let room_ids = numbered("derslik", file.rooms.iter().map(|room| &room.name))?;
+        let class_ids = numbered(english, ["class", "sınıf"], file.classes.iter().map(|class| &class.name))?;
+        let teacher_ids = numbered(english, ["teacher", "öğretmen"], file.teachers.iter().map(|teacher| &teacher.name))?;
+        let room_ids = numbered(english, ["room", "derslik"], file.rooms.iter().map(|room| &room.name))?;
 
         let marks = |name: &str, slots_marked: &[Slot]| {
             let mut marked = vec![false; slots];
             for &slot in slots_marked {
-                *marked.get_mut(slot).ok_or_else(|| format!("{name}: {slot} numaralı saat haftanın dışında."))? = true;
+                *marked.get_mut(slot).ok_or_else(|| {
+                    say!(english, "{name}: period number {slot} is outside the week.", "{name}: {slot} numaralı saat haftanın dışında.")
+                })? = true;
             }
             Ok::<_, String>(marked)
         };
@@ -268,6 +297,7 @@ impl School {
             rooms: Vec::new(),
             courses: Vec::new(),
             day_names: file.days.clone(),
+            english,
         };
         for class in &file.classes {
             school.classes.push(Class { name: class.name.clone(), open: open(&class.name, &class.closed)?, courses: Vec::new() });
@@ -286,21 +316,30 @@ impl School {
 
         for (id, course) in file.courses.iter().enumerate() {
             let label = format!("{} {}", course.classes.join(", "), course.name);
-            let find = |ids: &HashMap<&str, usize>, kind: &str, name: &String| {
-                ids.get(name.as_str()).copied().ok_or_else(|| format!("{label}: \"{name}\" adlı {kind} tanımlı değil."))
+            let find = |ids: &HashMap<&str, usize>, [en, tr]: [&str; 2], name: &String| {
+                ids.get(name.as_str()).copied().ok_or_else(|| {
+                    say!(english, "{label}: there is no {en} named \"{name}\".", "{label}: \"{name}\" adlı {tr} tanımlı değil.")
+                })
             };
-            let mut classes = course.classes.iter().map(|name| find(&class_ids, "sınıf", name)).collect::<Result<Vec<_>, _>>()?;
-            let mut teachers = course.teachers.iter().map(|name| find(&teacher_ids, "öğretmen", name)).collect::<Result<Vec<_>, _>>()?;
+            let mut classes =
+                course.classes.iter().map(|name| find(&class_ids, ["class", "sınıf"], name)).collect::<Result<Vec<_>, _>>()?;
+            let mut teachers =
+                course.teachers.iter().map(|name| find(&teacher_ids, ["teacher", "öğretmen"], name)).collect::<Result<Vec<_>, _>>()?;
             for list in [&mut classes, &mut teachers] {
                 list.sort_unstable();
                 list.dedup();
             }
-            let room = course.room.as_ref().map(|name| find(&room_ids, "derslik", name)).transpose()?;
+            let room = course.room.as_ref().map(|name| find(&room_ids, ["room", "derslik"], name)).transpose()?;
             if classes.is_empty() {
-                return Err(format!("{}: sınıfı yok.", course.name));
+                return Err(say!(english, "{}: has no class.", "{}: sınıfı yok.", course.name));
             }
             if course.blocks.is_empty() || course.blocks.iter().any(|&len| len == 0 || len > file.hours) {
-                return Err(format!("{label}: dağılım 1 ile {} arasında sayılardan oluşmalı.", file.hours));
+                return Err(say!(
+                    english,
+                    "{label}: the split must use numbers from 1 to {}.",
+                    "{label}: dağılım 1 ile {} arasında sayılardan oluşmalı.",
+                    file.hours
+                ));
             }
             classes.iter().for_each(|&class| school.classes[class].courses.push(id));
             teachers.iter().for_each(|&teacher| school.teachers[teacher].courses.push(id));
@@ -355,20 +394,36 @@ impl School {
         format!("{} {}", classes.join("+"), course.name)
     }
 
+    /// Günler dosyada Türkçe adlarıyla durur.
+    pub fn day_name(&self, day: usize) -> &str {
+        let name = self.day_names[day].as_str();
+        match name {
+            "Pazartesi" if self.english => "Monday",
+            "Salı" if self.english => "Tuesday",
+            "Çarşamba" if self.english => "Wednesday",
+            "Perşembe" if self.english => "Thursday",
+            "Cuma" if self.english => "Friday",
+            "Cumartesi" if self.english => "Saturday",
+            "Pazar" if self.english => "Sunday",
+            _ => name,
+        }
+    }
+
     /// `Salı 3. ders`
     pub fn slot_name(&self, slot: Slot) -> String {
-        format!("{} {}. ders", self.day_names[self.day_of(slot)], slot % self.hours + 1)
+        let (day, hour) = (self.day_name(self.day_of(slot)), slot % self.hours + 1);
+        say!(self.english, "{day} period {hour}", "{day} {hour}. ders")
     }
 }
 
-fn numbered<'a>(kind: &str, names: impl Iterator<Item = &'a String>) -> Result<HashMap<&'a str, usize>, String> {
+fn numbered<'a>(english: bool, [en, tr]: [&str; 2], names: impl Iterator<Item = &'a String>) -> Result<HashMap<&'a str, usize>, String> {
     let mut found = HashMap::new();
     for (id, name) in names.enumerate() {
         if name.trim().is_empty() {
-            return Err(format!("Adı boş {kind} var."));
+            return Err(say!(english, "There is a {en} with no name.", "Adı boş {tr} var."));
         }
         if found.insert(name.as_str(), id).is_some() {
-            return Err(format!("\"{name}\" adlı {kind} iki kez yazılmış."));
+            return Err(say!(english, "The {en} \"{name}\" is listed twice.", "\"{name}\" adlı {tr} iki kez yazılmış."));
         }
     }
     Ok(found)

@@ -1,3 +1,4 @@
+import { type Dil, dil, t } from './dil.ts';
 import type { Block, Faults, Line, Place, Reason, School, Step, Violation } from './types.ts';
 
 interface Exports {
@@ -26,7 +27,7 @@ export class Engine {
 
   static async load(url: URL | string): Promise<Engine> {
     const response = await fetch(url);
-    if (!response.ok) throw new Error(`Çözücü inmedi (${response.status}).`);
+    if (!response.ok) throw new Error(t('Çözücü inmedi ({0}).', response.status));
     const { instance } = await WebAssembly.instantiate(await response.arrayBuffer());
     return new Engine(instance);
   }
@@ -44,8 +45,8 @@ export class Engine {
     return value;
   }
 
-  setSchool(school: School): void {
-    this.#call((wasm) => wasm.okul(), school);
+  setSchool(school: School, lang: Dil = dil): void {
+    this.#call((wasm) => wasm.okul(), { ...school, dil: lang });
   }
 
   check(table: Block[]): { ihlaller: Violation[]; kusurlar: Faults } {

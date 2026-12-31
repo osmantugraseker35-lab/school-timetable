@@ -1,11 +1,11 @@
 import { useState } from 'react';
 
+import { shortDay, t } from './dil.ts';
 import { courseName, slotName } from './edit.ts';
 import { verdict } from './Sheet.tsx';
 import { placeAt } from './sheet.ts';
 import type { Doc, Place, Violation } from './types.ts';
 import { warnings } from './uyari.ts';
-import { shortDays } from './Week.tsx';
 
 interface Props {
   doc: Doc;
@@ -42,15 +42,15 @@ export function Inspector({ doc: { okul: school, program }, at, places, violatio
     });
 
   return (
-    <aside className="secili" aria-label="Seçili ders">
+    <aside className="secili" aria-label={t('Seçili ders')}>
       <div className="kunye">
         <h2>{courseName(course)}</h2>
         <p>
-          {course.ogretmenler.join(', ') || 'Öğretmeni yok'}
+          {course.ogretmenler.join(', ') || t('Öğretmeni yok')}
           {course.derslik && `, ${course.derslik}`}
           <br />
           {slotName(school, block.yer)}
-          {block.boy > 1 && `, ${block.boy} saat`}
+          {block.boy > 1 && `, ${t('{0} saat', block.boy)}`}
         </p>
         {own.map((line) => (
           <p key={line} className="hata">
@@ -59,19 +59,19 @@ export function Inspector({ doc: { okul: school, program }, at, places, violatio
         ))}
         <div className="dugmeler">
           <button type="button" onClick={lock} disabled={busy} aria-pressed={block.kilitli ?? false}>
-            {block.kilitli ? 'Kilidi aç' : 'Yerine kilitle'}
+            {block.kilitli ? t('Kilidi aç') : t('Yerine kilitle')}
           </button>
           <button type="button" onClick={close}>
-            Kapat
+            {t('Kapat')}
           </button>
         </div>
       </div>
       <table className="hafta" onPointerLeave={() => setShown(null)}>
-        <caption>{place && place.yer !== block.yer ? `${slotName(school, place.yer)}: ${[verdict(place), ...others(place.yer)].join(', ')}` : 'Başka bir saate taşı'}</caption>
+        <caption>{place && place.yer !== block.yer ? `${slotName(school, place.yer)}: ${[verdict(place), ...others(place.yer)].join(', ')}` : t('Başka bir saate taşı')}</caption>
         <tbody>
           {school.gunler.map((day, row) => (
             <tr key={day}>
-              <th scope="row">{shortDays[day] ?? day}</th>
+              <th scope="row">{shortDay(day)}</th>
               {Array.from({ length: school.saat }, (_, hour) => {
                 const slot = row * school.saat + hour;
                 const current = slot >= block.yer && slot < block.yer + block.boy;

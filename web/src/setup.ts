@@ -1,3 +1,4 @@
+import { t } from './dil.ts';
 import { addCourses, courseHours, dayCounts, gradeOf, natural, removeCourses, removePerson, setCourse, setDays, sortClasses, spread } from './edit.ts';
 import { KINDS, lessonsOf } from './mufredat.ts';
 import { fillIn } from './share.ts';
@@ -24,11 +25,11 @@ export function sections(school: School): Section[] {
 /** Sıradaki şubenin adı, okulun kullandığı ayraçla: 9-A ve 9-B varsa 9-C. */
 export function nextName(school: School, duzey: number): string {
   const names = school.siniflar.map((item) => item.ad);
-  const separator = names.map((name) => /^(?:\d+|h\p{L}+)(\W*)\p{L}+$/iu.exec(name)?.[1]).find((found) => found !== undefined) ?? '-';
+  const separator = names.map((name) => /^(?:\d+|h\p{L}+|prep)(\W*)\p{L}+$/iu.exec(name)?.[1]).find((found) => found !== undefined) ?? '-';
   const taken = new Set(names);
   for (let at = 0; ; at++) {
     const letter = String.fromCharCode(65 + (at % 26)).repeat(1 + Math.floor(at / 26));
-    const name = `${duzey || 'Hz'}${separator}${letter}`;
+    const name = `${duzey || t('Hz')}${separator}${letter}`;
     if (!taken.has(name)) return name;
   }
 }

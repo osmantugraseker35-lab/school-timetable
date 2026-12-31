@@ -4,7 +4,7 @@
 //! ve tek cümleyle söylenir.
 
 use crate::check::Rule;
-use crate::school::{Course, School, Slot};
+use crate::school::{Course, School, Slot, many, say};
 
 pub struct Shortage {
     pub text: String,
@@ -32,7 +32,13 @@ fn class_hours(school: &School) -> Option<Shortage> {
     school.classes.iter().enumerate().find_map(|(id, class)| {
         let (open, load) = (count(&class.open), school.load(&class.courses));
         (load > open).then(|| Shortage {
-            text: format!("{}: haftada {open} saati açık, dersleri {load} saat tutuyor.", class.name),
+            text: say!(
+                school.english,
+                "{}: open {} a week, but its lessons take {load}.",
+                "{}: haftada {} saati açık, dersleri {load} saat tutuyor.",
+                class.name,
+                if school.english { many(open, "hour") } else { open.to_string() }
+            ),
             rules: [placed(&class.courses), vec![Rule::Class(id), Rule::ClassClosed(id)]].concat(),
         })
     })
@@ -59,15 +65,24 @@ fn teacher_hours(school: &School) -> Option<Shortage> {
     let days: Vec<usize> = (0..school.days).collect();
     school.teachers.iter().enumerate().find_map(|(id, teacher)| {
         let (room, load) = (supply(school, id, &days), school.load(&teacher.courses));
+        let en = school.english;
         let mut limits = String::new();
         if teacher.free_days > 0 {
-            limits += &format!("{} boş günle ", teacher.free_days);
+            let free = teacher.free_days;
+            limits += &say!(en, " with {}", "{} boş günle ", if en { many(free, "free day") } else { free.to_string() });
         }
         if let Some(daily) = teacher.daily {
-            limits += &format!("günde en çok {daily} dersle ");
+            limits +=
+                &say!(en, ", at most {} a day", "günde en çok {} dersle ", if en { many(daily, "period") } else { daily.to_string() });
         }
         (load > room).then(|| Shortage {
-            text: format!("{}: {limits}haftada {room} saat girebiliyor, dersleri {load} saat tutuyor.", teacher.name),
+            text: say!(
+                en,
+                "{name}: can teach {} a week{limits}, but the lessons take {load}.",
+                "{name}: {limits}haftada {} saat girebiliyor, dersleri {load} saat tutuyor.",
+                if en { many(room, "hour") } else { room.to_string() },
+                name = teacher.name
+            ),
             rules: [placed(&teacher.courses), teacher_rules(school, id)].concat(),
         })
     })
@@ -77,7 +92,13 @@ fn room_hours(school: &School) -> Option<Shortage> {
     school.rooms.iter().enumerate().find_map(|(id, room)| {
         let (space, load) = (room.count * school.slots(), school.load(&room.courses));
         (load > space).then(|| Shortage {
-            text: format!("{}: haftada {space} saat kullanılabiliyor, oradaki dersler {load} saat tutuyor.", room.name),
+            text: say!(
+                school.english,
+                "{}: can be used {} a week, but the lessons there take {load}.",
+                "{}: haftada {} saat kullanılabiliyor, oradaki dersler {load} saat tutuyor.",
+                room.name,
+                if school.english { many(space, "hour") } else { space.to_string() }
+            ),
             rules: [placed(&room.courses), vec![Rule::Room(id)]].concat(),
         })
     })
@@ -89,15 +110,22 @@ fn course_days(school: &School) -> Option<Shortage> {
     school.courses.iter().enumerate().find(|(_, course)| week.capacity(school, course) < course.total()).map(|(id, course)| {
         let days: Vec<usize> = (0..school.days).filter(|&day| Window::Days(vec![day]).capacity(school, course) > 0).collect();
         let blocks: Vec<String> = course.blocks.iter().map(usize::to_string).collect();
+        let en = school.english;
         let place = match days.len() {
-            0 => "konabileceği hiçbir gün yok".into(),
-            _ => format!("konabildiği günler yetmiyor: {}", Window::Days(days).name(school)),
+            0 => say!(en, "there is no day they can go on", "konabileceği hiçbir gün yok"),
+            _ => say!(en, "the days they can go on are not enough: {}", "konabildiği günler yetmiyor: {}", Window::Days(days).name(school)),
         };
         let mut rules = vec![Rule::Placed(id), Rule::Spread(id)];
         rules.extend(course.classes.iter().flat_map(|&class| [Rule::Class(class), Rule::ClassClosed(class)]));
         rules.extend(course.teachers.iter().map(|&teacher| Rule::TeacherClosed(teacher)));
         Shortage {
-            text: format!("{}: {} saatlik blokları ayrı günlerde olmalı, {place}.", school.course_name(id), blocks.join("+")),
+            text: say!(
+                en,
+                "{}: its blocks ({}) must be on different days, but {place}.",
+                "{}: {} saatlik blokları ayrı günlerde olmalı, {place}.",
+                school.course_name(id),
+                blocks.join("+")
+            ),
             rules,
         }
     })
@@ -126,7 +154,7 @@ impl Window {
     fn name(&self, school: &School) -> String {
         match self {
             Window::Slot(slot) => school.slot_name(*slot),
-            Window::Days(days) => days.iter().map(|&day| school.day_names[day].as_str()).collect::<Vec<_>>().join(", "),
+            Window::Days(days) => days.iter().map(|&day| school.day_name(day)).collect::<Vec<_>>().join(", "),
         }
     }
 
@@ -282,13 +310,25 @@ fn crowding(school: &School) -> Option<Shortage> {
     let names: Vec<&str> = classes.iter().map(|&class| school.classes[class].name.as_str()).collect();
     let names = names.join(", ");
     let (when, wanted, most) = (window.name(school), flow.wanted(&classes), flow.most(&classes));
+    let en = school.english;
     let text = match (&window, classes.len()) {
-        (Window::Slot(_), 1) => format!("{when}: {names} derste olmalı, ama o saatte verilebilecek dersi yok."),
-        (Window::Slot(_), count) => {
-            format!(
-                "{when}: {names} aynı anda derste olmalı ({count} sınıf), ama gelebilen öğretmenlerle en çok {most} sınıfa ders verilebiliyor."
-            )
-        }
+        (Window::Slot(_), 1) => say!(
+            en,
+            "{when}: {names} must be in class, but there is no lesson that can be given then.",
+            "{when}: {names} derste olmalı, ama o saatte verilebilecek dersi yok."
+        ),
+        (Window::Slot(_), count) => say!(
+            en,
+            "{when}: {names} must all be in class ({count} classes), but the available teachers can cover at most {most}.",
+            "{when}: {names} aynı anda derste olmalı ({count} sınıf), ama gelebilen öğretmenlerle en çok {most} sınıfa ders verilebiliyor."
+        ),
+        (Window::Days(days), count) if en => format!(
+            "{when}: {names} {} at least {} of lessons{}, but at most {most} can be taught {}.",
+            if count == 1 { "needs" } else { "need" },
+            many(wanted, "hour"),
+            if count == 1 { "" } else { " in total" },
+            if days.len() == 1 { "that day" } else { "on those days" }
+        ),
         (Window::Days(days), count) => format!(
             "{when}: {names} {}en az {wanted} saat ders görmeli, ama {} en çok {most} saat ders verilebiliyor.",
             if count == 1 { "" } else { "toplam " },

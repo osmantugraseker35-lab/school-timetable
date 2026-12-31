@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { createPortal, flushSync } from 'react-dom';
 
+import { t } from './dil.ts';
 import { download } from './export.ts';
 import { Field } from './Field.tsx';
 import type { Student } from './ogrenci.ts';
@@ -33,7 +34,7 @@ export function BenCikti({ student, edit }: BenProps) {
     };
   }, [student]);
 
-  const save = async (shape: Shape) => download(shape === 'telefon' ? 'ders-programim-telefon.png' : 'ders-programim-a4.png', await png(student, shape), 'image/png');
+  const save = async (shape: Shape) => download(shape === 'telefon' ? t('ders-programim-telefon.png') : t('ders-programim-a4.png'), await png(student, shape), 'image/png');
   const yazdir = async () => {
     const url = blob(await png(student, 'kagit'));
     flushSync(() => setPrinting(url));
@@ -46,25 +47,25 @@ export function BenCikti({ student, edit }: BenProps) {
   return (
     <section className="cikti-ben">
       <div>
-        <h2>Resim olarak al ya da yazdır</h2>
+        <h2>{t('Resim olarak al ya da yazdır')}</h2>
         <label>
-          Adın (istersen, resmin üstünde yazar)
+          {t('Adın (istersen, resmin üstünde yazar)')}
           <Field value={student.ad} maxLength={40} save={(ad) => edit((old) => ({ ...old, ad }))} />
         </label>
         <div className="dugmeler">
           <button type="button" className="ana" onClick={() => void save('telefon')}>
-            Telefon duvar kâğıdı (PNG)
+            {t('Telefon duvar kâğıdı (PNG)')}
           </button>
           <button type="button" onClick={() => void save('kagit')}>
-            Yatay A4 (PNG)
+            {t('Yatay A4 (PNG)')}
           </button>
           <button type="button" onClick={() => void yazdir()}>
-            Yazdır
+            {t('Yazdır')}
           </button>
         </div>
-        <p className="soluk">Yazdıkların yalnızca bu cihazda durur, hiçbir yere gönderilmez. Başka cihaza taşımak için “Dosyaya kaydet”.</p>
+        <p className="soluk">{t('Yazdıkların yalnızca bu cihazda durur, hiçbir yere gönderilmez. Başka cihaza taşımak için “Dosyaya kaydet”.')}</p>
       </div>
-      {preview && <img src={preview} alt="Telefon duvar kâğıdının önizlemesi" />}
+      {preview && <img src={preview} alt={t('Telefon duvar kâğıdının önizlemesi')} />}
       {printing &&
         createPortal(
           <div className="yatay">

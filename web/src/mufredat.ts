@@ -1,3 +1,6 @@
+import { t } from './dil.ts';
+import { LESSONS } from './mufredatEn.ts';
+
 /** Bir okul türünün haftalık ders çizelgesi. Saatler Talim ve Terbiye Kurulu kararlarındaki gibidir. */
 export interface Kind {
   ad: string;
@@ -403,7 +406,10 @@ export const KINDS: Record<string, Kind> = {
   },
 };
 
-export const gradeName = (duzey: number) => (duzey === 0 ? 'Hazırlık' : `${duzey}. sınıf`);
+export const gradeName = (duzey: number) => (duzey === 0 ? t('Hazırlık') : t('{0}. sınıf', duzey));
+
+/** Yeni kurulan listede ders adları seçili dilde gelir. */
+const lessonName = (ad: string) => ad.replace(/^(.*?)( \d+)?$/, (_, name: string, no = '') => `${t(name)}${no}`);
 
 /** Adı belli olmayan seçmeli saatler en çok dörder saatlik derslere bölünür. */
 function electives(hours: number): [string, number][] {
@@ -420,7 +426,7 @@ export function lessonsOf(tur: string, duzey: number, alan?: string): [string, n
   const common = kind.dersler.flatMap(([ad, hours]): [string, number][] => (hours[at]! > 0 ? [[ad, hours[at]!]] : []));
   const chosen = alan && kind.alanlar?.[alan]?.[duzey];
   const free = chosen ? chosen.flatMap(([ad, hours]) => (ad === 'Seçmeli ders' ? electives(hours) : [[ad, hours] as [string, number]])) : electives(kind.secmeli[at]!);
-  return [...common, ...free];
+  return [...common, ...free].map(([ad, hours]) => [lessonName(ad), hours]);
 }
 
 const BRANCHES: [RegExp, string][] = [
@@ -452,8 +458,17 @@ const BRANCHES: [RegExp, string][] = [
   [/alan dersi|mesleki gelişim/, 'Meslek Dersleri'],
 ];
 
+const TURKISH = new Map(Object.entries(LESSONS).flatMap(([tr, en]): [string, string][] => (tr === en ? [] : [[en, tr]])));
+
 /** Dersi hangi branşın verdiği. Rehberlik gibi herkesin verebildikleri için `null`. */
 export function branchOf(lesson: string, tur?: string): string | null {
+  // İngilizce adlı dersin branşı da İngilizcedir. Arayüz hangi dilde olursa olsun aynı çıkar.
+  if (/^elective( \d+)?$/i.test(lesson)) return null;
+  const turkish = TURKISH.get(lesson);
+  if (turkish) {
+    const branch = branchOf(turkish, tur);
+    return branch === null ? null : (LESSONS[branch] ?? branch);
+  }
   const name = lesson.toLocaleLowerCase('tr').replace(/^seçmeli (?!ders)/, '');
   if (/rehberlik|^seçmeli ders/.test(name)) return null;
   if (tur === 'ilkokul' && !/ingilizce|yabancı dil|din kültürü/.test(name)) return 'Sınıf Öğretmenliği';
@@ -469,10 +484,20 @@ const SHORT: Record<string, string> = {
   'Fen Bilimleri Uygulamaları': 'F.Uy',
   'Matematik Uygulamaları': 'M.Uy',
   'Teknoloji ve Tasarım': 'Tek',
+  'Turkish Language and Literature': 'Lit',
+  'Turkish Revolution History': 'Rev',
+  'Physical Education': 'PE',
+  'Second Foreign Language': '2nd',
+  'Science Practice': 'Sci.P',
+  'Mathematics Practice': 'Mat.P',
+  'Human Rights, Citizenship and Democracy': 'Civ',
 };
 
 /** `Matematik` → `Mat`, `Seçmeli Fizik` → `S.Fiz` */
 export function short(lesson: string): string {
+  const spare = /^Elective( \d+)?$/.exec(lesson);
+  if (spare) return `El${spare[1]?.trim() ?? ''}`;
+  if (lesson.startsWith('Elective ')) return `E.${short(lesson.slice(9))}`;
   const own = lesson.replace(/^Seçmeli (?!ders)/, '');
   const name = /^Seçmeli ders/i.test(own) ? `Seç${/\d+$/.exec(own)?.[0] ?? ''}` : (SHORT[own] ?? own.split(' ')[0]!.slice(0, 3));
   return own === lesson ? name : `S.${name}`;

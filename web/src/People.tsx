@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 
+import { t } from './dil.ts';
 import { courseHours, courseName, dayCounts, gradeOf, removePerson, rename, setDays, slotName } from './edit.ts';
 import { CourseTable } from './CourseTable.tsx';
 import { Field } from './Field.tsx';
@@ -36,7 +37,7 @@ export function People({ store, state, side, selected, save, print }: Props) {
   }, [at]);
 
   const add = () => {
-    const base = teachers ? 'Yeni öğretmen' : 'Yeni sınıf';
+    const base = teachers ? t('Yeni öğretmen') : t('Yeni sınıf');
     const taken = new Set(list.map((item) => item.ad));
     let ad = base;
     for (let count = 2; taken.has(ad); count++) ad = `${base} ${count}`;
@@ -47,14 +48,14 @@ export function People({ store, state, side, selected, save, print }: Props) {
   if (!person) {
     return (
       <section className="bos">
-        <h2>{teachers ? 'Öğretmen yok' : 'Sınıf yok'}</h2>
-        <p>Okul sekmesinde türü ve şube sayısını seçince sınıflar dersleriyle, öğretmenler branşlarıyla açılır. İstersen tek tek de ekleyebilirsin.</p>
+        <h2>{teachers ? t('Öğretmen yok') : t('Sınıf yok')}</h2>
+        <p>{t('Okul sekmesinde türü ve şube sayısını seçince sınıflar dersleriyle, öğretmenler branşlarıyla açılır. İstersen tek tek de ekleyebilirsin.')}</p>
         <div className="dugmeler">
           <a className="dugme ana" href="#okul">
-            Okulu kur
+            {t('Okulu kur')}
           </a>
           <button type="button" onClick={add}>
-            {teachers ? 'Öğretmen ekle' : 'Sınıf ekle'}
+            {teachers ? t('Öğretmen ekle') : t('Sınıf ekle')}
           </button>
         </div>
       </section>
@@ -67,14 +68,14 @@ export function People({ store, state, side, selected, save, print }: Props) {
   const groups = teachers ? branchList(school).map((branch) => ({ ad: branch.ad, kisiler: branch.ogretmenler.map((member) => member.ad) })) : [];
   const grouped = new Set(groups.flatMap((group) => group.kisiler));
   const loose = list.map((item) => item.ad).filter((ad) => !grouped.has(ad));
-  if (loose.length > 0) groups.push({ ad: teachers ? 'Henüz dersi yok' : '', kisiler: loose });
+  if (loose.length > 0) groups.push({ ad: teachers ? t('Henüz dersi yok') : '', kisiler: loose });
   const classHours = (ad: string) => school.dersler.reduce((sum, course) => sum + (course.siniflar.includes(ad) ? courseHours(course) : 0), 0);
 
   const share = (run: (doc: Doc) => { doc: Doc; moved: number[] }, none: string) => {
     const { doc, moved } = run(state.doc);
     const hours = moved.reduce((sum, id) => sum + courseHours(doc.okul.dersler[id]!), 0);
     store.edit(() => doc);
-    setMessage(moved.length > 0 ? `${moved.length} dersin (${hours} saat) öğretmeni değişti.` : none);
+    setMessage(moved.length > 0 ? t('{0} dersin ({1} saat) öğretmeni değişti.', moved.length, hours) : none);
   };
 
   return (
@@ -82,19 +83,19 @@ export function People({ store, state, side, selected, save, print }: Props) {
       <div className="liste">
         <div className="dugmeler">
           <button type="button" onClick={add}>
-            {teachers ? 'Öğretmen ekle' : 'Sınıf ekle'}
+            {teachers ? t('Öğretmen ekle') : t('Sınıf ekle')}
           </button>
           {teachers && (
-            <button type="button" onClick={() => share(balance, 'Saatler zaten olabildiğince eşit.')}>
-              Saatleri eşit dağıt
+            <button type="button" onClick={() => share(balance, t('Saatler zaten olabildiğince eşit.'))}>
+              {t('Saatleri eşit dağıt')}
             </button>
           )}
         </div>
         {teachers && open > 0 && (
           <p className="hata">
-            {open} saat dersin öğretmeni yok.{' '}
-            <button type="button" className="bag" onClick={() => share(fillIn, 'Bu dersleri alabilecek, saati uygun öğretmen yok.')}>
-              Boşta olanlara dağıt
+            {t('{0} saat dersin öğretmeni yok.', open)}{' '}
+            <button type="button" className="bag" onClick={() => share(fillIn, t('Bu dersleri alabilecek, saati uygun öğretmen yok.'))}>
+              {t('Boşta olanlara dağıt')}
             </button>
           </p>
         )}
@@ -111,7 +112,7 @@ export function People({ store, state, side, selected, save, print }: Props) {
                     <li key={ad}>
                       <a ref={id === at ? active : undefined} href={`#${side}/${id}`} aria-current={id === at ? 'true' : undefined}>
                         {ad}
-                        <span className={teachers && member!.yuk > member!.sinir ? 'hata' : undefined}>{teachers ? member!.yuk : classHours(ad)} saat</span>
+                        <span className={teachers && member!.yuk > member!.sinir ? 'hata' : undefined}>{t('{0} saat', teachers ? member!.yuk : classHours(ad))}</span>
                       </a>
                     </li>
                   );
@@ -163,53 +164,53 @@ function Person({ store, state, side, at, person, save, print, share }: PersonPr
     share((old) => {
       const next = fillIn(removePerson(old, side, person.ad));
       return teachers ? next : { doc: removePerson(old, side, person.ad), moved: [] };
-    }, `${person.ad} silindi.`);
+    }, t('{0} silindi.', person.ad));
     location.hash = `${side}/${Math.max(0, at - 1)}`;
   };
   const modes: [Mode, string][] = teachers
     ? [
-        ['tasi', 'Dersi başka saate al'],
-        ['kapali', 'Gelemediği saati işaretle'],
-        ['istemiyor', 'İstemediği saati işaretle'],
+        ['tasi', t('Dersi başka saate al')],
+        ['kapali', t('Gelemediği saati işaretle')],
+        ['istemiyor', t('İstemediği saati işaretle')],
       ]
     : [
-        ['tasi', 'Dersi başka saate al'],
-        ['kapali', 'Ders yapılmayan saati işaretle'],
+        ['tasi', t('Dersi başka saate al')],
+        ['kapali', t('Ders yapılmayan saati işaretle')],
       ];
 
   return (
     <div className="ayrinti">
       <div className="baslik">
         <label>
-          <span className="gizli">Adı</span>
+          <span className="gizli">{t('Adı')}</span>
           <Field
             value={person.ad}
             save={(ad) => {
-              if (!ad) return 'Ad boş olamaz';
-              if (school[side].some((item) => item.ad === ad)) return `${ad} zaten var`;
+              if (!ad) return t('Ad boş olamaz');
+              if (school[side].some((item) => item.ad === ad)) return t('{0} zaten var', ad);
               store.edit((old) => rename(old, side, person.ad, ad));
             }}
           />
         </label>
         <div className="dugmeler">
           <button type="button" onClick={() => save(person.ad)}>
-            PNG indir
+            {t('PNG indir')}
           </button>
           <button type="button" onClick={() => print(person.ad)}>
-            Yazdır
+            {t('Yazdır')}
           </button>
           <button type="button" onClick={remove}>
-            {teachers ? 'Öğretmeni sil' : 'Sınıfı sil'}
+            {teachers ? t('Öğretmeni sil') : t('Sınıfı sil')}
           </button>
         </div>
       </div>
 
       {teachers ? <TeacherLoad doc={doc} person={person} share={share} /> : <ClassLoad doc={doc} person={person} load={load} />}
 
-      <h2>Haftalık program</h2>
+      <h2>{t('Haftalık program')}</h2>
       <div className="satir">
         <fieldset className="secim">
-          <legend>Tabloya tıklayınca</legend>
+          <legend>{t('Tabloya tıklayınca')}</legend>
           {modes.map(([key, label]) => (
             <label key={key}>
               <input
@@ -245,32 +246,32 @@ function Person({ store, state, side, at, person, save, print, share }: PersonPr
       {mode === 'tasi' && block && (
         <div className="satir" role="status">
           <span>
-            <b>{courseName(school.dersler[block.ders]!)}</b>, {slotName(school, block.yer)}. Gideceği saate tıkla. Yeşil çerçeveliler boş, doluya koyarsan çakışma uyarısı çıkar.
+            <b>{courseName(school.dersler[block.ders]!)}</b>, {slotName(school, block.yer)}. {t('Gideceği saate tıkla. Yeşil çerçeveliler boş, doluya koyarsan çakışma uyarısı çıkar.')}
           </span>
           <span className="dugmeler">
             <button type="button" aria-pressed={block.kilitli ?? false} onClick={lock}>
-              {block.kilitli ? 'Kilidi aç' : 'Yerine kilitle'}
+              {block.kilitli ? t('Kilidi aç') : t('Yerine kilitle')}
             </button>
             <button type="button" onClick={() => select(null)}>
-              Vazgeç
+              {t('Vazgeç')}
             </button>
           </span>
         </div>
       )}
-      {mode === 'tasi' && !block && program.length === 0 && mine.length > 0 && <p className="not">Program yapılınca dersler buraya yerleşir.</p>}
+      {mode === 'tasi' && !block && program.length === 0 && mine.length > 0 && <p className="not">{t('Program yapılınca dersler buraya yerleşir.')}</p>}
       {!teachers && mode === 'kapali' && school.siniflar.length > 1 && (
         <button
           type="button"
           onClick={() => store.edit((old) => ({ ...old, okul: { ...old.okul, siniflar: old.okul.siniflar.map((item) => ({ ...item, kapali: person.kapali ?? [] })) } }))}
         >
-          Bu saatleri bütün sınıflarda kapat
+          {t('Bu saatleri bütün sınıflarda kapat')}
         </button>
       )}
 
-      <h2>Dersleri</h2>
+      <h2>{t('Dersleri')}</h2>
       <CourseTable store={store} doc={doc} side={side} name={person.ad} courses={mine} />
 
-      <h2>{teachers ? 'İstekleri ve sınırları' : 'Günleri ve okul türü'}</h2>
+      <h2>{teachers ? t('İstekleri ve sınırları') : t('Günleri ve okul türü')}</h2>
       {teachers ? <TeacherLimits doc={doc} person={person} update={update} /> : <ClassSetup store={store} doc={doc} person={person} />}
     </div>
   );
@@ -281,10 +282,10 @@ function TeacherLoad({ doc: { okul: school }, person, share }: { doc: Doc; perso
   const over = member.yuk - member.sinir;
   return (
     <p className={over > 0 ? 'hata' : undefined}>
-      Haftada {member.yuk} saat dersi var{over > 0 ? `, sınırı ${member.sinir} saat. ` : '.'}
+      {over > 0 ? `${t('Haftada {0} saat dersi var, sınırı {1} saat.', member.yuk, member.sinir)} ` : t('Haftada {0} saat dersi var.', member.yuk)}
       {over > 0 && (
-        <button type="button" onClick={() => share((doc) => relieve(doc, person.ad), 'Bu dersleri alabilecek, saati uygun öğretmen yok.')}>
-          Fazla {over} saati başkalarına ver
+        <button type="button" onClick={() => share((doc) => relieve(doc, person.ad), t('Bu dersleri alabilecek, saati uygun öğretmen yok.'))}>
+          {t('Fazla {0} saati başkalarına ver', over)}
         </button>
       )}
     </p>
@@ -294,7 +295,7 @@ function TeacherLoad({ doc: { okul: school }, person, share }: { doc: Doc; perso
 function TeacherLimits({ doc: { okul: school }, person, update }: { doc: Doc; person: Teacher; update: (changes: Partial<Teacher>) => void }) {
   const number = (key: 'bosGun' | 'gundeEnCok' | 'haftadaEnCok', most: number) => (text: string) => {
     const value = text === '' ? undefined : Number(text);
-    if (value !== undefined && !(Number.isInteger(value) && value >= 0 && value <= most)) return `0 ile ${most} arasında olmalı`;
+    if (value !== undefined && !(Number.isInteger(value) && value >= 0 && value <= most)) return t('0 ile {0} arasında olmalı', most);
     update({ [key]: value || undefined });
   };
   const field = (key: 'bosGun' | 'gundeEnCok' | 'haftadaEnCok', label: string, most: number, empty: string) => (
@@ -307,14 +308,14 @@ function TeacherLimits({ doc: { okul: school }, person, update }: { doc: Doc; pe
   return (
     <>
       <div className="sinirlar">
-        {field('haftadaEnCok', 'Haftada en çok saat', school.gunler.length * school.saat, String(LIMIT))}
-        {field('gundeEnCok', 'Günde en çok ders', school.saat, 'sınırsız')}
-        {field('bosGun', 'Haftada en az boş gün', school.gunler.length, '0')}
+        {field('haftadaEnCok', t('Haftada en çok saat'), school.gunler.length * school.saat, String(LIMIT))}
+        {field('gundeEnCok', t('Günde en çok ders'), school.saat, t('sınırsız'))}
+        {field('bosGun', t('Haftada en az boş gün'), school.gunler.length, '0')}
         <label className="genis">
-          Verebildiği dersler
+          {t('Verebildiği dersler')}
           <Field
             value={person.verebildigi?.join(', ') ?? ''}
-            placeholder={known.join(', ') || 'Matematik, Fizik'}
+            placeholder={known.join(', ') || t('Matematik, Fizik')}
             save={(text) => {
               const list = text.split(/\s*[,+]\s*/).filter(Boolean);
               update({ verebildigi: list.length > 0 ? list : undefined });
@@ -323,7 +324,7 @@ function TeacherLimits({ doc: { okul: school }, person, update }: { doc: Doc; pe
         </label>
         <label className="kutu">
           <input type="checkbox" checked={person.nobetsiz ?? false} onChange={(event) => update({ nobetsiz: event.target.checked || undefined })} />
-          Nöbet yazılmasın
+          {t('Nöbet yazılmasın')}
         </label>
       </div>
     </>
@@ -332,11 +333,11 @@ function TeacherLimits({ doc: { okul: school }, person, update }: { doc: Doc; pe
 
 function ClassLoad({ doc: { okul: school }, person, load }: { doc: Doc; person: SchoolClass; load: number }) {
   const room = school.gunler.length * school.saat - (person.kapali?.length ?? 0);
-  const guide = school.dersler.find((course) => /rehberlik/i.test(course.ad) && course.siniflar.includes(person.ad))?.ogretmenler[0];
+  const guide = school.dersler.find((course) => /rehberlik|^guidance/i.test(course.ad) && course.siniflar.includes(person.ad))?.ogretmenler[0];
   return (
     <p className={load > room ? 'hata' : undefined}>
-      Haftada {load} saat dersi var{load === room ? ', haftası tam dolu.' : load > room ? `, ${load - room} saati günlere sığmıyor.` : `, ${room - load} saati boş.`}
-      {guide && ` Rehber öğretmeni ${guide}.`}
+      {load === room ? t('Haftada {0} saat dersi var, haftası tam dolu.', load) : load > room ? t('Haftada {0} saat dersi var, {1} saati günlere sığmıyor.', load, load - room) : t('Haftada {0} saat dersi var, {1} saati boş.', load, room - load)}
+      {guide && ` ${t('Rehber öğretmeni {0}.', guide)}`}
     </p>
   );
 }
@@ -358,44 +359,46 @@ function ClassSetup({ store, doc, person }: { store: Store; doc: Doc; person: Sc
       <DayCounts
         days={school.gunler}
         counts={dayCounts(school, person)}
-        label="Hangi gün kaç ders"
+        label={t('Hangi gün kaç ders')}
         change={(counts) => store.edit((old) => setDays(old, (item) => item.ad === person.ad, counts))}
       />
       <div className="sinirlar">
         <label>
-          Okul türü
+          {t('Okul türü')}
           <select value={tur} onChange={(event) => setTur(event.target.value)}>
-            <option value="">Seçilmedi</option>
+            <option value="">{t('Seçilmedi')}</option>
             {Object.entries(KINDS).map(([key, { ad }]) => (
               <option key={key} value={key}>
-                {ad}
+                {t(ad)}
               </option>
             ))}
           </select>
         </label>
         {alanlar.length > 0 && (
           <label>
-            Alan
+            {t('Alan')}
             <select value={alan} onChange={(event) => setAlan(event.target.value)}>
-              <option value="">Seçmeliler boş kalsın</option>
+              <option value="">{t('Seçmeliler boş kalsın')}</option>
               {alanlar.map((ad) => (
-                <option key={ad}>{ad}</option>
+                <option key={ad} value={ad}>
+                  {t(ad)}
+                </option>
               ))}
             </select>
           </label>
         )}
         <button type="button" disabled={!fits} onClick={() => store.edit((old) => applyCurriculum(old, person.ad, tur, grade!, alan || undefined))}>
-          MEB ders saatlerini uygula
+          {t('MEB ders saatlerini uygula')}
         </button>
       </div>
       {kind && !fits && (
         <p className="not">
-          {kind.ad} için sınıfın adı {kind.duzeyler.filter(Boolean).join(', ')} ile başlamalı, 9-A gibi.
+          {t('{0} için sınıfın adı {1} ile başlamalı, 9-A gibi.', t(kind.ad), kind.duzeyler.filter(Boolean).join(', '))}
         </p>
       )}
       {fits && (
         <p className="not">
-          {gradeName(grade)} saatleri: Talim ve Terbiye Kurulu, {kind.karar}. Uygulayınca değişen derslerin saatini aşağıdan düzeltebilirsin. {kind.not}
+          {t('{0} saatleri: Talim ve Terbiye Kurulu, {1}. Uygulayınca değişen derslerin saatini aşağıdan düzeltebilirsin.', gradeName(grade), t(kind.karar))} {kind.not && t(kind.not)}
         </p>
       )}
     </>
@@ -417,15 +420,15 @@ export function DayCounts({ days, counts, label, change }: DayCountsProps) {
       <legend>{label}</legend>
       {days.map((day, at) => (
         <label key={day}>
-          {day}
+          {t(day)}
           <Field
             inputMode="numeric"
             size={5}
             value={counts[at] === null ? '' : String(counts[at])}
-            placeholder="farklı"
+            placeholder={t('farklı')}
             save={(text) => {
               const count = Number(text);
-              if (text === '' || !Number.isInteger(count) || count < 0 || count > 200) return '0 ile 200 arasında olmalı';
+              if (text === '' || !Number.isInteger(count) || count < 0 || count > 200) return t('0 ile 200 arasında olmalı');
               change(counts.map((old, other) => (other === at ? count : (old ?? most))));
             }}
           />

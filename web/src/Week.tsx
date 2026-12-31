@@ -1,5 +1,6 @@
 import { type PointerEvent, useMemo, useRef, useState } from 'react';
 
+import { shortDay, t } from './dil.ts';
 import { courseName, slotName } from './edit.ts';
 import { verdict } from './Sheet.tsx';
 import { branchOf } from './mufredat.ts';
@@ -10,8 +11,7 @@ export type Mark = 'kapali' | 'istemiyor';
 /** Tıklayınca ders mi taşınır, saat mi işaretlenir. */
 export type Mode = 'tasi' | Mark;
 
-const names: Record<Mark, string> = { kapali: 'kapalı', istemiyor: 'istemiyor' };
-export const shortDays: Record<string, string> = { Pazartesi: 'Pzt', Salı: 'Sal', Çarşamba: 'Çar', Perşembe: 'Per', Cuma: 'Cum', Cumartesi: 'Cmt', Pazar: 'Paz' };
+const names: Record<Mark, string> = { kapali: t('kapalı'), istemiyor: t('istemiyor') };
 
 interface Props {
   doc: Doc;
@@ -99,7 +99,7 @@ export function Week({ doc, side, name, mode, marks, paint, selected, places, bu
       }}
       onPointerCancel={() => setDraft(null)}
     >
-      <caption className="gizli">{name} haftalık programı</caption>
+      <caption className="gizli">{t('{0} haftalık programı', name)}</caption>
       <thead>
         <tr>
           <td />
@@ -107,10 +107,10 @@ export function Week({ doc, side, name, mode, marks, paint, selected, places, bu
             <th key={day} scope="col">
               {head(
                 <>
-                  <span className="uzun">{day}</span>
-                  <span className="kisa">{shortDays[day] ?? day}</span>
+                  <span className="uzun">{t(day)}</span>
+                  <span className="kisa">{shortDay(day)}</span>
                 </>,
-                'Bütün günü işaretle ya da sil',
+                t('Bütün günü işaretle ya da sil'),
                 hours.map((hour) => at * school.saat + hour),
               )}
             </th>
@@ -121,7 +121,7 @@ export function Week({ doc, side, name, mode, marks, paint, selected, places, bu
         {hours.map((hour) => (
           <tr key={hour} className={hour === school.ogle ? 'ogle' : undefined}>
             <th scope="row">
-              {head(hour + 1, 'Bu saati bütün günlerde işaretle ya da sil', days.map((day) => day * school.saat + hour))}
+              {head(hour + 1, t('Bu saati bütün günlerde işaretle ya da sil'), days.map((day) => day * school.saat + hour))}
               {school.zil?.[hour] && <time>{school.zil[hour][0]}</time>}
             </th>
             {days.map((day) => {
@@ -134,9 +134,9 @@ export function Week({ doc, side, name, mode, marks, paint, selected, places, bu
               const text = course ? (side === 'ogretmenler' ? [course.siniflar.join('+'), course.ad] : [course.ad, course.ogretmenler.join(', ')]) : [];
               const label = [
                 slotName(school, slot),
-                ...here.map(({ block }) => school.dersler[block.ders]!).map((item) => `${courseName(item)}, ${item.ogretmenler.join(', ') || 'öğretmeni yok'}`),
+                ...here.map(({ block }) => school.dersler[block.ders]!).map((item) => `${courseName(item)}, ${item.ogretmenler.join(', ') || t('öğretmeni yok')}`),
                 mark && names[mark],
-                goal && `buraya taşı: ${verdict(goal)}`,
+                goal && t('buraya taşı: {0}', verdict(goal)),
               ];
               return (
                 <td key={day}>

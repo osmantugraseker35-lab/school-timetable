@@ -2,6 +2,7 @@ import { useDeferredValue } from 'react';
 
 import { Bar } from './Bar.tsx';
 import { Inspector } from './Inspector.tsx';
+import { t } from './dil.ts';
 import { useSelection } from './selection.ts';
 import { Sheet } from './Sheet.tsx';
 import type { Side } from './sheet.ts';
@@ -30,16 +31,16 @@ export function Program({ store, state, side, setSide, openOutput }: Props) {
         after={
           doc.program.length > 0 && (
             <button type="button" onClick={openOutput}>
-              PNG al, yazdır
+              {t('PNG al, yazdır')}
             </button>
           )
         }
         before={
-          <fieldset className="ikili" aria-label="Satırlar">
+          <fieldset className="ikili" aria-label={t('Satırlar')}>
             {(['ogretmenler', 'siniflar'] as const).map((key) => (
               <label key={key}>
                 <input type="radio" name="satirlar" checked={side === key} onChange={() => setSide(key)} />
-                {key === 'ogretmenler' ? 'Öğretmenler' : 'Sınıflar'}
+                {key === 'ogretmenler' ? t('Öğretmenler') : t('Sınıflar')}
               </label>
             ))}
           </fieldset>
@@ -88,13 +89,13 @@ function Impossible({ failure: { reason, looking, relief, trying }, program, sel
   const lessons = relief.filter((line) => line.tur === 'ders');
   return (
     <div className="uyari cikmaz">
-      <h2>Bu haliyle program yapılamıyor</h2>
-      {looking && <p>Nedeni aranıyor…</p>}
-      {!looking && !reason && <p>Nedeni kısa sürede bulunamadı. Gelinemeyen saatleri azaltıp yeniden dene.</p>}
+      <h2>{t('Bu haliyle program yapılamıyor')}</h2>
+      {looking && <p>{t('Nedeni aranıyor…')}</p>}
+      {!looking && !reason && <p>{t('Nedeni kısa sürede bulunamadı. Gelinemeyen saatleri azaltıp yeniden dene.')}</p>}
       {reason?.baslik && <p>{reason.baslik}</p>}
       {reason && !reason.baslik && (
         <>
-          <p>{reason.tam ? 'Şunların hepsi birden olamıyor, birini değiştirmek gerek:' : 'Sorun şunların arasında:'}</p>
+          <p>{reason.tam ? t('Şunların hepsi birden olamıyor, birini değiştirmek gerek:') : t('Sorun şunların arasında:')}</p>
           <ul className="kurallar">
             {reason.kurallar.map((line) => (
               <li key={line.tur + line.no}>{line.metin}</li>
@@ -104,7 +105,7 @@ function Impossible({ failure: { reason, looking, relief, trying }, program, sel
       )}
       {reason && (
         <>
-          <h3>{relief.length > 0 ? 'Şunlardan yalnızca birini değiştirsen program oluyor' : trying ? 'Neyi değiştirmek yeter, bakılıyor…' : 'Tek bir şeyi değiştirmek yetmiyor'}</h3>
+          <h3>{relief.length > 0 ? t('Şunlardan yalnızca birini değiştirsen program oluyor') : trying ? t('Neyi değiştirmek yeter, bakılıyor…') : t('Tek bir şeyi değiştirmek yetmiyor')}</h3>
           <ul className="oneriler">
             {others.map((line) => (
               <li key={line.tur + line.no}>
@@ -114,7 +115,7 @@ function Impossible({ failure: { reason, looking, relief, trying }, program, sel
           </ul>
           {lessons.length > 0 && (
             <details>
-              <summary>Ya da şu {lessons.length} dersten birinin saati, öğretmeni</summary>
+              <summary>{t('Ya da şu {0} dersten birinin saati, öğretmeni', lessons.length)}</summary>
               <ul className="oneriler">
                 {lessons.map((line) => (
                   <li key={line.no}>
@@ -124,7 +125,7 @@ function Impossible({ failure: { reason, looking, relief, trying }, program, sel
               </ul>
             </details>
           )}
-          {relief.length > 0 && trying && <p className="deneniyor">Ötekilere de bakılıyor…</p>}
+          {relief.length > 0 && trying && <p className="deneniyor">{t('Ötekilere de bakılıyor…')}</p>}
         </>
       )}
     </div>

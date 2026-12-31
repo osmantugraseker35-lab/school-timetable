@@ -1,4 +1,3 @@
-const uiEnglish = typeof document !== 'undefined' && document.documentElement.lang === 'en';
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { flushSync } from 'react-dom';
 
@@ -7,6 +6,7 @@ import type { List, Who } from './cikti.ts';
 import { Courses } from './Courses.tsx';
 import { Cover } from './Cover.tsx';
 import { Duties } from './Duties.tsx';
+import { t } from './dil.ts';
 import { download, downloadPictures, listPicture, pictures, toCsv } from './export.ts';
 import { type Files, useFiles } from './Files.tsx';
 import { Help } from './Help.tsx';
@@ -24,7 +24,7 @@ import type { Doc } from './types.ts';
 import { Welcome } from './Welcome.tsx';
 
 /** Soldan sağa işin yapıldığı sırada. */
-const TABS = { okul: (uiEnglish ? "School" : 'Okul'), siniflar: (uiEnglish ? "Classes" : 'Sınıflar'), ogretmenler: (uiEnglish ? "Teachers" : 'Öğretmenler'), dersler: (uiEnglish ? "Courses" : 'Dersler'), program: (uiEnglish ? "Timetable" : 'Program'), nobet: (uiEnglish ? "Duties" : 'Nöbet'), gelmeyen: (uiEnglish ? "Absences" : 'Gelmeyen'), yardim: (uiEnglish ? "Help" : 'Yardım') } as const;
+const TABS = { okul: t('Okul'), siniflar: t('Sınıflar'), ogretmenler: t('Öğretmenler'), dersler: t('Dersler'), program: t('Program'), nobet: t('Nöbet'), gelmeyen: t('Gelmeyen'), yardim: t('Yardım') } as const;
 type Tab = keyof typeof TABS;
 
 /** Adres `#ogretmenler/3` gibi: sekme ve o sekmede açık olan satır. */
@@ -117,16 +117,16 @@ export function App({ store, shelf, example, mode, setMode }: { store: Store; sh
       >
         <header className="ust">
           <div className="acik-program">
-            <h1>{uiEnglish ? "School Timetable" : "çizelge"}</h1>
+            <h1>{t('çizelge')}</h1>
             {!empty && (
               <p role="status">
-                <b>{files.name ?? (uiEnglish ? "Untitled timetable" : 'Adsız program')}</b>
-                <span>{files.dirty ? (files.name === null ? (uiEnglish ? "not saved" : 'kaydedilmedi') : (uiEnglish ? "unsaved changes" : 'son değişiklikler kaydedilmedi')) : (uiEnglish ? "saved" : 'kaydedildi')}</span>
+                <b>{files.name ?? t('Adsız program')}</b>
+                <span>{files.dirty ? (files.name === null ? t('kaydedilmedi') : t('son değişiklikler kaydedilmedi')) : t('kaydedildi')}</span>
               </p>
             )}
             <ModeBar mode={mode} setMode={setMode} />
           </div>
-          <nav aria-label={uiEnglish ? "Sections" : "Bölümler"}>
+          <nav aria-label={t('Bölümler')}>
             {Object.entries(TABS).map(([key, label]) => (
               <a key={key} href={`#${key}`} aria-current={key === tab ? 'page' : undefined}>
                 {label}
@@ -135,16 +135,16 @@ export function App({ store, shelf, example, mode, setMode }: { store: Store; sh
           </nav>
           <div className="islemler">
             <button type="button" className={files.dirty ? 'ana' : undefined} disabled={!files.dirty} title="Ctrl+S" onClick={save}>
-              {uiEnglish ? "Save" : "Kaydet"}
+              {t('Kaydet')}
             </button>
             <button type="button" title="Ctrl+O" onClick={askOpen}>
-              {uiEnglish ? "Open" : "Aç"}
+              {t('Aç')}
             </button>
             <button type="button" disabled={!state.canUndo} onClick={() => store.undo()}>
-              {uiEnglish ? "Undo" : "Geri al"}
+              {t('Geri al')}
             </button>
             <button type="button" disabled={!state.canRedo} onClick={() => store.redo()}>
-              {uiEnglish ? "Redo" : "Yinele"}
+              {t('Yinele')}
             </button>
             <FileMenu doc={state.doc} side={side} files={files} openOutput={() => setOutput(side)} />
           </div>
@@ -154,11 +154,11 @@ export function App({ store, shelf, example, mode, setMode }: { store: Store; sh
             <p className="uyari satir" role="alert">
               <span>{files.error}</span>
               <button type="button" onClick={files.clearError}>
-                {uiEnglish ? "Close" : "Kapat"}
+                {t('Kapat')}
               </button>
             </p>
           )}
-          {state.invalid && <p className="uyari">{uiEnglish ? 'School data error: ' : 'Okulun verisinde sorun var: '}{state.invalid}</p>}
+          {state.invalid && <p className="uyari">{t('Okulun verisinde sorun var: {0}', state.invalid)}</p>}
           {tab !== 'program' && tab !== 'yardim' && <Reminder store={store} state={state} />}
           {tab !== 'yardim' && <Crowded store={store} doc={state.doc} />}
           {tab === 'program' && empty && <Welcome example={files.startExample} open={askOpen} />}
@@ -195,26 +195,24 @@ function Crowded({ store, doc }: { store: Store; doc: Doc }) {
     const names = odd.slice(0, 6).map((item) => item.ad);
     return (
       <p className="uyari satir">
-        <span>
-          {names.join(', ')}
-          {odd.length > names.length && ' ve ötekiler'}: haftası dolu ama dersleri hep ikişer saatlik, tek sayılı günler dolmaz.
-        </span>
+        <span>{t('{0}: haftası dolu ama dersleri hep ikişer saatlik, tek sayılı günler dolmaz.', `${names.join(', ')}${odd.length > names.length ? ` ${t('ve ötekiler')}` : ''}`)}</span>
         <button type="button" onClick={() => store.edit((old) => splitMore(old))}>
-          Birkaç dersi böl
+          {t('Birkaç dersi böl')}
         </button>
       </p>
     );
   }
   if (list.length === 0) return null;
-  const shown = list.slice(0, 4).map(({ ad, fazla }) => `${ad} (${fazla} saat fazla)`);
+  const shown = list.slice(0, 4).map(({ ad, fazla }) => t('{0} ({1} saat fazla)', ad, fazla));
   return (
     <p className="uyari satir">
       <span>
-        Dersleri haftaya sığmayan {list.length === 1 ? 'sınıf' : `${list.length} sınıf`} var: {shown.join(', ')}
-        {list.length > shown.length && ' ve ötekiler'}.
+        {list.length === 1
+          ? t('Dersleri haftaya sığmayan sınıf var: {0}.', shown[0]!)
+          : t('Dersleri haftaya sığmayan {0} sınıf var: {1}.', list.length, `${shown.join(', ')}${list.length > shown.length ? ` ${t('ve ötekiler')}` : ''}`)}
       </span>
       <button type="button" onClick={() => store.edit(makeRoom)}>
-        Bu sınıfların günlerini uzat
+        {t('Bu sınıfların günlerini uzat')}
       </button>
     </p>
   );
@@ -245,25 +243,25 @@ function FileMenu({ doc, side, files, openOutput }: FileMenuProps) {
   return (
     <>
       <button type="button" className="dosya" popoverTarget="dosya-menu">
-        {uiEnglish ? "File" : "Dosya"}
+        {t('Dosya')}
       </button>
       <div ref={menu} id="dosya-menu" popover="auto">
-        {item((uiEnglish ? "New timetable" : 'Yeni program'), files.startNew)}
-        {item((uiEnglish ? "Save as…" : 'Başka adla kaydet'), files.askName)}
+        {item(t('Yeni program'), files.startNew)}
+        {item(t('Başka adla kaydet'), files.askName)}
         <hr />
-        {item((uiEnglish ? "Download file" : 'Dosya olarak indir'), files.toFile)}
-        {item((uiEnglish ? "Open a local file" : 'Bilgisayardaki dosyayı aç'), files.pick)}
-        {item(side === 'ogretmenler' ? (uiEnglish ? "Export teachers to Excel" : 'Excel’e aktar (öğretmenler)') : (uiEnglish ? "Export classes to Excel" : 'Excel’e aktar (sınıflar)'), () =>
-          download('ders-programi.csv', toCsv(doc, side), 'text/csv'),
+        {item(t('Dosya olarak indir'), files.toFile)}
+        {item(t('Bilgisayardaki dosyayı aç'), files.pick)}
+        {item(side === 'ogretmenler' ? t('Excel’e aktar (öğretmenler)') : t('Excel’e aktar (sınıflar)'), () =>
+          download(t('ders-programi.csv'), toCsv(doc, side), 'text/csv'),
         )}
         <hr />
-        {item((uiEnglish ? "Class and teacher timetables (PNG or print)" : 'Sınıf ve öğretmen programları (PNG, yazdır)'), openOutput)}
-        {item((uiEnglish ? "Print full timetable" : 'Çarşaf listeyi yazdır'), () => {
+        {item(t('Sınıf ve öğretmen programları (PNG, yazdır)'), openOutput)}
+        {item(t('Çarşaf listeyi yazdır'), () => {
           location.hash = 'program';
           setTimeout(() => print());
         })}
         <hr />
-        {item((uiEnglish ? "Open sample school" : 'Örnek okulu aç'), files.startExample)}
+        {item(t('Örnek okulu aç'), files.startExample)}
       </div>
     </>
   );

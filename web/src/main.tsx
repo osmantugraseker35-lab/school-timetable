@@ -6,6 +6,7 @@ import { createRoot } from 'react-dom/client';
 
 import exampleText from '../../ornekler/lise.json?raw';
 import wasmUrl from './cizelge.wasm?url';
+import { t } from './dil.ts';
 import { emptyDoc, readDoc } from './edit.ts';
 import { Engine } from './engine.ts';
 import { Shelf } from './kayit.ts';
@@ -16,7 +17,7 @@ import type { Doc } from './types.ts';
 
 const KEY = 'cizelge';
 const root = document.getElementById('kok')!;
-const example = readDoc(exampleText);
+const example = localize(readDoc(exampleText));
 
 /** Sayfanın ilk sürümündeki örnek okul mu? Öğretmen saatleri dengesizdi, elle değiştirilmemişse yenisi açılır. */
 function isOldExample({ okul }: Doc): boolean {
@@ -25,6 +26,21 @@ function isOldExample({ okul }: Doc): boolean {
     hash = Math.imul(hash ^ char.codePointAt(0)!, 0x1000193) >>> 0;
   }
   return hash === 2797272030;
+}
+
+/** Örnek okulun ders ve derslik adları seçili dilde açılır. */
+function localize(doc: Doc): Doc {
+  const { okul } = doc;
+  return {
+    ...doc,
+    okul: {
+      ...okul,
+      derslikler: okul.derslikler.map((room) => ({ ...room, ad: t(room.ad) })),
+      dersler: okul.dersler.map((course) => ({ ...course, ad: t(course.ad), derslik: course.derslik && t(course.derslik) })),
+      ogretmenler: okul.ogretmenler.map((teacher) => ({ ...teacher, verebildigi: teacher.verebildigi?.map((lesson) => t(lesson)) })),
+      tercih: okul.tercih && Object.fromEntries(Object.entries(okul.tercih).map(([lesson, wish]) => [t(lesson), wish])),
+    },
+  };
 }
 
 /** Depolama kapalıysa ona dokunmak bile hata atar. */
@@ -70,9 +86,9 @@ try {
 
   const onUncaughtError = (error: unknown) => {
     console.error(error);
-    document.body.textContent = 'Sayfada bir hata oldu. Verin kayıtlı, sayfayı yenileyince geri gelir.';
+    document.body.textContent = t('Sayfada bir hata oldu. Verin kayıtlı, sayfayı yenileyince geri gelir.');
   };
   createRoot(root, { onUncaughtError }).render(<Root store={store} shelf={new Shelf(storage())} example={example} student={new StudentStore(storage())} box={storage()} />);
 } catch (error) {
-  root.textContent = `Sayfa açılamadı. ${error instanceof Error ? error.message : error}`;
+  root.textContent = t('Sayfa açılamadı. {0}', error instanceof Error ? error.message : String(error));
 }

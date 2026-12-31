@@ -1,3 +1,4 @@
+import { dil, t } from './dil.ts';
 import { readDoc } from './edit.ts';
 import type { Doc } from './types.ts';
 
@@ -39,11 +40,11 @@ export class Shelf {
 
   /** Yer kalmadıysa ya da depolama kapalıysa hata atar. */
   put(ad: string, doc: Doc, tarih = Date.now()): void {
-    if (!this.#box) throw new Error('Tarayıcı kaydetmeye izin vermiyor.');
+    if (!this.#box) throw new Error(t('Tarayıcı kaydetmeye izin vermiyor.'));
     try {
       this.#box.setItem(PREFIX + ad, JSON.stringify({ tarih, belge: doc }));
     } catch {
-      throw new Error('Tarayıcıda yer kalmadı. Eski kayıtlardan birini sil ya da dosya olarak kaydet.');
+      throw new Error(t('Tarayıcıda yer kalmadı. Eski kayıtlardan birini sil ya da dosya olarak kaydet.'));
     }
   }
 
@@ -69,7 +70,7 @@ export class Shelf {
 /** `Atatürk Lisesi 2026-2027 ders programı`, bu adda kayıt varsa sonuna sayı gelir. */
 export function suggestName({ okul }: Doc, taken: string[], today = new Date()): string {
   const year = today.getFullYear() - (today.getMonth() < 7 ? 1 : 0);
-  const name = `${okul.ad ? `${okul.ad} ` : ''}${year}-${year + 1} ders programı`;
+  const name = `${okul.ad ? `${okul.ad} ` : ''}${t('{0}-{1} ders programı', year, year + 1)}`;
   let free = name;
   for (let at = 2; taken.includes(free); at++) free = `${name} ${at}`;
   return free;
@@ -78,4 +79,4 @@ export function suggestName({ okul }: Doc, taken: string[], today = new Date()):
 export const isEmpty = ({ okul }: Doc) => okul.siniflar.length === 0 && okul.dersler.length === 0 && okul.ogretmenler.length === 0;
 
 /** Tarayıcı saat dilimini gizlese de Türkiye saatiyle yazar. */
-export const when = (tarih: number) => new Date(tarih).toLocaleString('tr', { dateStyle: 'long', timeStyle: 'short', timeZone: 'Europe/Istanbul' });
+export const when = (tarih: number) => new Date(tarih).toLocaleString(dil === 'en' ? 'en-GB' : 'tr', { dateStyle: 'long', timeStyle: 'short', timeZone: 'Europe/Istanbul' });

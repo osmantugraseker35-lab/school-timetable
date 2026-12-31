@@ -1,3 +1,4 @@
+import { t } from './dil.ts';
 import type { Bell } from './types.ts';
 
 /** Günün düzeni, dakika olarak: ilk dersin başlaması, dersin, teneffüsün ve öğle arasının uzunluğu. */
@@ -31,9 +32,9 @@ export function timeWarnings(bells: Bell[]): string[] {
   return bells.flatMap(([from, to], hour) => {
     const [bas, bit] = [minutes(from), minutes(to)];
     if (bas === null || bit === null) return [];
-    const lines = span(bas, bit) > HALF ? [`${hour + 1}. ders ${from} saatinde başlayıp ${to} saatinde bitiyor.`] : [];
+    const lines = span(bas, bit) > HALF ? [t('{0}. ders {1} saatinde başlayıp {2} saatinde bitiyor.', hour + 1, from, to)] : [];
     const before = minutes(bells[hour - 1]?.[1] ?? '');
-    if (before !== null && span(before, bas) > HALF) lines.push(`${hour + 1}. ders, ${hour}. ders bitmeden başlıyor.`);
+    if (before !== null && span(before, bas) > HALF) lines.push(t('{0}. ders, {1}. ders bitmeden başlıyor.', hour + 1, hour));
     return lines;
   });
 }

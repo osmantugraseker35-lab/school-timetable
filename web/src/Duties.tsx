@@ -1,5 +1,6 @@
 import type { List } from './cikti.ts';
 import { Field } from './Field.tsx';
+import { t } from './dil.ts';
 import { dutyCounts, fillDuties, lessonsPerDay } from './nobet.ts';
 import { Stepper } from './Stepper.tsx';
 import type { State, Store } from './store.ts';
@@ -22,10 +23,10 @@ export function Duties({ store, state, save, print }: { store: Store; state: Sta
   if (school.ogretmenler.length === 0) {
     return (
       <section className="bos">
-        <h2>Önce öğretmenleri ekle</h2>
-        <p>Nöbet, öğretmenlerin hangi gün kaç dersi olduğuna bakılarak dağıtılır.</p>
+        <h2>{t('Önce öğretmenleri ekle')}</h2>
+        <p>{t('Nöbet, öğretmenlerin hangi gün kaç dersi olduğuna bakılarak dağıtılır.')}</p>
         <a className="dugme ana" href="#okul">
-          Okulu kur
+          {t('Okulu kur')}
         </a>
       </section>
     );
@@ -47,8 +48,8 @@ export function Duties({ store, state, save, print }: { store: Store; state: Sta
   const filled = list.flatMap((duty) => duty.gunler.flat()).length;
   const paper = (): List => ({
     okul: school.ad,
-    baslik: 'Nöbet çizelgesi',
-    basliklar: ['Yer', ...school.gunler],
+    baslik: t('Nöbet çizelgesi'),
+    basliklar: [t('Yer'), ...school.gunler.map((day) => t(day))],
     enler: [4, ...school.gunler.map(() => 5)],
     satirlar: list.map((duty) => [duty.yer, ...school.gunler.map((_, day) => (duty.gunler[day] ?? []).join('\n'))]),
   });
@@ -58,25 +59,25 @@ export function Duties({ store, state, save, print }: { store: Store; state: Sta
       <div className="serit">
         <p className="durum">
           {list.length === 0
-            ? 'Nöbet tutulan yerleri ekle: bahçe, koridor, kantin gibi.'
-            : `Haftada ${total} nöbet var, ${filled} tanesi yazıldı. Nöbet, o gün dersi olan ama az olan öğretmene ve herkese eşit yazılır.`}
+            ? t('Nöbet tutulan yerleri ekle: bahçe, koridor, kantin gibi.')
+            : t('Haftada {0} nöbet var, {1} tanesi yazıldı. Nöbet, o gün dersi olan ama az olan öğretmene ve herkese eşit yazılır.', total, filled)}
         </p>
         <div className="eylem">
           {filled < total && (
             <button type="button" className="ana" onClick={() => store.edit(fillDuties)}>
-              Boş nöbetleri dağıt
+              {t('Boş nöbetleri dağıt')}
             </button>
           )}
           {filled > 0 && (
             <>
               <button type="button" onClick={() => store.edit((old) => fillDuties({ ...old, okul: { ...old.okul, nobet: list.map((duty) => ({ ...duty, gunler: duty.gunler.map(() => []) })) } }))}>
-                Baştan dağıt
+                {t('Baştan dağıt')}
               </button>
               <button type="button" onClick={() => save(paper())}>
-                PNG indir
+                {t('PNG indir')}
               </button>
               <button type="button" onClick={() => print(paper())}>
-                Yazdır
+                {t('Yazdır')}
               </button>
             </>
           )}
@@ -87,11 +88,11 @@ export function Duties({ store, state, save, print }: { store: Store; state: Sta
           <table className="tablo nobetler">
             <thead>
               <tr>
-                <th scope="col">Yer</th>
-                <th scope="col">Kaç kişi</th>
+                <th scope="col">{t('Yer')}</th>
+                <th scope="col">{t('Kaç kişi')}</th>
                 {school.gunler.map((day) => (
                   <th key={day} scope="col">
-                    {day}
+                    {t(day)}
                   </th>
                 ))}
                 <td />
@@ -102,19 +103,19 @@ export function Duties({ store, state, save, print }: { store: Store; state: Sta
                 <tr key={duty.yer}>
                   <td>
                     <Field
-                      aria-label="Nöbet yeri"
+                      aria-label={t('Nöbet yeri')}
                       size={14}
                       value={duty.yer}
                       save={(yer) => {
-                        if (!yer) return 'Ad boş olamaz';
-                        if (list.some((other) => other.yer === yer)) return `${yer} zaten var`;
+                        if (!yer) return t('Ad boş olamaz');
+                        if (list.some((other) => other.yer === yer)) return t('{0} zaten var', yer);
                         set((duties) => duties.with(at, { ...duty, yer }));
                       }}
                     />
                   </td>
                   <td>
                     <Stepper
-                      label={`${duty.yer}: kaç nöbetçi`}
+                      label={t('{0}: kaç nöbetçi', duty.yer)}
                       value={duty.kisi}
                       min={1}
                       max={9}
@@ -126,14 +127,14 @@ export function Duties({ store, state, save, print }: { store: Store; state: Sta
                       {Array.from({ length: duty.kisi }, (_, seat) => {
                         const own = name(at, on, seat);
                         return (
-                          <select key={seat} aria-label={`${duty.yer}, ${day}, ${seat + 1}. nöbetçi`} value={own} onChange={(event) => choose(at, on, seat, event.target.value)}>
-                            <option value="">Boş</option>
+                          <select key={seat} aria-label={t('{0}, {1}, {2}. nöbetçi', duty.yer, t(day), seat + 1)} value={own} onChange={(event) => choose(at, on, seat, event.target.value)}>
+                            <option value="">{t('Boş')}</option>
                             {school.ogretmenler
                               .filter((teacher) => teacher.ad === own || (!teacher.nobetsiz && !list.some((other) => other.gunler[on]?.includes(teacher.ad))))
                               .map((teacher) => (
                                 <option key={teacher.ad} value={teacher.ad}>
                                   {teacher.ad}
-                                  {teacher.ad !== own && ` (${lessons.get(teacher.ad)![on]} ders)`}
+                                  {teacher.ad !== own && ` (${t('{0} ders', lessons.get(teacher.ad)![on]!)})`}
                                 </option>
                               ))}
                           </select>
@@ -142,8 +143,8 @@ export function Duties({ store, state, save, print }: { store: Store; state: Sta
                     </td>
                   ))}
                   <td>
-                    <button type="button" aria-label={`${duty.yer} nöbetini sil`} onClick={() => set((duties) => duties.toSpliced(at, 1))}>
-                      Sil
+                    <button type="button" aria-label={t('{0} nöbetini sil', duty.yer)} onClick={() => set((duties) => duties.toSpliced(at, 1))}>
+                      {t('Sil')}
                     </button>
                   </td>
                 </tr>
@@ -153,15 +154,15 @@ export function Duties({ store, state, save, print }: { store: Store; state: Sta
         </div>
       )}
       <div className="dugmeler">
-        {(list.length === 0 ? ['Bahçe', 'Zemin kat', '1. kat', '2. kat', 'Kantin'] : ['Nöbet yeri']).map((yer) => (
+        {(list.length === 0 ? [t('Bahçe'), t('Zemin kat'), t('1. kat'), t('2. kat'), t('Kantin')] : [t('Nöbet yeri')]).map((yer) => (
           <button key={yer} type="button" onClick={() => add(yer)}>
-            {yer} ekle
+            {t('{0} ekle', yer)}
           </button>
         ))}
       </div>
       {filled > 0 && (
         <>
-          <h2>Kime kaç nöbet düştü</h2>
+          <h2>{t('Kime kaç nöbet düştü')}</h2>
           <ul className="sayimlar">
             {[...counts]
               .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], 'tr'))

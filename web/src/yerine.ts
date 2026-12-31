@@ -1,3 +1,4 @@
+import { t } from './dil.ts';
 import { short } from './mufredat.ts';
 import { branches, staff, teaches } from './share.ts';
 import type { Doc } from './types.ts';
@@ -53,7 +54,7 @@ export function candidates(doc: Doc, absence: Absence, lesson: OpenLesson): Cand
       const count = [...lessons, ...extra].reduce((sum, block) => sum + block.boy, 0);
       const duty = (okul.nobet ?? []).some((item) => item.gunler[absence.gun]?.includes(ad));
       const same = teaches(members.get(ad)!, wanted ?? course.ad, course.ad);
-      const nedenler = [duty && 'nöbetçi', same && `${short(wanted ?? course.ad)} öğretmeni`, lessons.length > 0 ? `o gün ${count} saat` : 'o gün dersi yok'].filter((text) => text !== false);
+      const nedenler = [duty && t('nöbetçi'), same && t('{0} öğretmeni', short(wanted ?? course.ad)), lessons.length > 0 ? t('o gün {0} saat', count) : t('o gün dersi yok')].filter((text) => text !== false);
       return [{ ad, nedenler, price: (duty ? 0 : 400) + (same ? 0 : 200) + (lessons.length > 0 ? 0 : 100) + count }];
     })
     .sort((a, b) => a.price - b.price || a.ad.localeCompare(b.ad, 'tr'))

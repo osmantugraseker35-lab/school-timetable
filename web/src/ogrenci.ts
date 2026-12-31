@@ -1,4 +1,5 @@
 /** Öğrencinin kendi programı. Okulun programından ayrı tutulur, ayrı saklanır. */
+import { t } from './dil.ts';
 import { courseHours } from './edit.ts';
 import { KINDS, lessonsOf } from './mufredat.ts';
 import type { Bell, Doc } from './types.ts';
@@ -237,7 +238,7 @@ export function schoolSpan(student: Student, gun: string): [number, number] | nu
 
 export const range = (bas: number, bit: number) => `${clock(bas)}-${clock(bit)}`;
 
-export const extraName = (extra: Extra) => extra.ad || TYPES[extra.tur];
+export const extraName = (extra: Extra) => extra.ad || t(TYPES[extra.tur]);
 
 /** Aynı saate iki şey yazılmışsa söylenecek cümleler. Program hiçbirini kendisi oynatmaz. */
 export function clashes(student: Student): string[] {
@@ -246,16 +247,16 @@ export function clashes(student: Student): string[] {
   for (const gun of student.gunler) {
     for (let saat = 0; saat < student.zil.length; saat++) {
       const here = at(student, gun, saat);
-      if (here.length > 1) lines.push(`${gun} ${saat + 1}. ders: ${here.map((item) => name.get(item.ders)).join(' ve ')} aynı saatte.`);
+      if (here.length > 1) lines.push(t('{0} {1}. ders: {2} aynı saatte.', t(gun), saat + 1, here.map((item) => name.get(item.ders)).join(` ${t('ve')} `)));
     }
   }
   for (const gun of WEEK) {
     const day = student.disi.filter((extra) => extra.gun === gun).sort((a, b) => a.bas - b.bas);
     const school = schoolSpan(student, gun);
     day.forEach((extra, index) => {
-      if (school && extra.bas < school[1] && extra.bit > school[0]) lines.push(`${gun}: ${extraName(extra)} (${range(extra.bas, extra.bit)}) okul saatine denk geliyor.`);
+      if (school && extra.bas < school[1] && extra.bit > school[0]) lines.push(t('{0}: {1} ({2}) okul saatine denk geliyor.', t(gun), extraName(extra), range(extra.bas, extra.bit)));
       for (const other of day.slice(index + 1)) {
-        if (other.bas < extra.bit) lines.push(`${gun}: ${extraName(extra)} ile ${extraName(other)} aynı saatte.`);
+        if (other.bas < extra.bit) lines.push(t('{0}: {1} ile {2} aynı saatte.', t(gun), extraName(extra), extraName(other)));
       }
     });
   }
@@ -324,11 +325,11 @@ export function dayOf(student: Student, gun: string): Entry[] {
     const lesson = lessons.get(item.ders);
     const bell = student.zil[item.saat];
     if (item.gun !== gun || !lesson || !bell) return [];
-    const alt = [`${item.saat + 1}. ders`, item.derslik || lesson.derslik, item.ogretmen || lesson.ogretmen, item.not].filter(Boolean).join(', ');
+    const alt = [t('{0}. ders', item.saat + 1), item.derslik || lesson.derslik, item.ogretmen || lesson.ogretmen, item.not].filter(Boolean).join(', ');
     const bas = minutes(bell[0]) ?? 0;
     return [{ bas, bit: bas + span(bas, minutes(bell[1]) ?? bas), ad: lesson.ad, alt }];
   });
-  const rest = student.disi.filter((extra) => extra.gun === gun).map((extra): Entry => ({ bas: extra.bas, bit: extra.bit, ad: extraName(extra), alt: TYPES[extra.tur] }));
+  const rest = student.disi.filter((extra) => extra.gun === gun).map((extra): Entry => ({ bas: extra.bas, bit: extra.bit, ad: extraName(extra), alt: t(TYPES[extra.tur]) }));
   return [...school, ...rest].sort((a, b) => a.bas - b.bas);
 }
 
@@ -360,6 +361,6 @@ export function readStudent(text: string): Student | null {
   const file = JSON.parse(text) as Partial<Student> | null;
   if (file?.tur !== 'ogrenci') return null;
   const next: Student = { ...emptyStudent, ...file };
-  if (![next.gunler, next.zil, next.dersler, next.yerler, next.disi].every(Array.isArray)) throw new Error('Dosya bozuk, açılamadı.');
+  if (![next.gunler, next.zil, next.dersler, next.yerler, next.disi].every(Array.isArray)) throw new Error(t('Dosya bozuk, açılamadı.'));
   return next;
 }

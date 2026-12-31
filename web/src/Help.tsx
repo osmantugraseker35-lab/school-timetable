@@ -1,5 +1,11 @@
-/** Yardım sekmesi: sırasıyla ne yapılır, sık yapılan işler nerede. */
+import { dil } from './dil.ts';
+
+/** Yardım sekmesi: sırasıyla ne yapılır, sık yapılan işler nerede. Düz yazı olduğu için sözlükte değil, burada iki dilde durur. */
 export function Help() {
+  return dil === 'en' ? <HelpEn /> : <HelpTr />;
+}
+
+function HelpTr() {
   return (
     <section className="yardim">
       <h2>Sırasıyla ne yapılır</h2>
@@ -67,6 +73,78 @@ export function Help() {
         <p>
           Dosya menüsünden “Dosya olarak indir” de. Öteki bilgisayarda aynı menüden “Bilgisayardaki dosyayı aç” ile açılır. Yazdıkların hiçbir yere gönderilmez, yalnızca senin
           bilgisayarında durur.
+        </p>
+      </details>
+    </section>
+  );
+}
+
+function HelpEn() {
+  return (
+    <section className="yardim">
+      <h2>Step by step</h2>
+      <ol>
+        <li>
+          On the <a href="#okul">School</a> tab, pick the type of school and enter how many classes each grade has. Lessons and weekly hours are filled in.
+        </li>
+        <li>On the same tab, set the days, bell times and teachers’ names. You’ll see how many teachers each subject needs.</li>
+        <li>
+          If a teacher can’t come on some day, mark it on the <a href="#ogretmenler">Teachers</a> tab.
+        </li>
+        <li>Press “Make timetable” at the top.</li>
+        <li>
+          On the <a href="#program">Timetable</a> tab, use “PNG and print” to get any class’s or teacher’s timetable.
+        </li>
+      </ol>
+
+      <h2>Common tasks</h2>
+      <details>
+        <summary>Move a lesson to another period</summary>
+        <p>
+          On the Timetable tab, click the lesson, then the period you want. Dragging with a mouse works too. Periods with a green outline are free. If you drop it on a
+          taken period, the other lessons stay where they are and a warning says who clashes. “Fix the timetable” can rearrange the rest.
+        </p>
+      </details>
+      <details>
+        <summary>Mark a day a teacher can’t come</summary>
+        <p>On the Teachers tab, choose the teacher, pick “Marks unavailable periods” above the grid, then click a day name or single periods.</p>
+      </details>
+      <details>
+        <summary>Change a lesson’s weekly hours</summary>
+        <p>On the Lessons tab, type the new number in the box. Typing in an empty box adds the lesson to that class; clearing it removes the lesson.</p>
+      </details>
+      <details>
+        <summary>Give a lesson to another teacher</summary>
+        <p>On the teacher’s or class’s page, press “Reassign” next to the lesson. You can also hand over just some of its hours.</p>
+      </details>
+      <details>
+        <summary>Reduce a teacher’s hours</summary>
+        <p>On the teacher’s page, fill in “Max hours a week”. If they have more, a button appears that shares the extra lessons with teachers of the same subject.</p>
+      </details>
+      <details>
+        <summary>A teacher is away today: who takes their classes?</summary>
+        <p>On the Absences tab, pick the day and the teacher. The uncovered lessons are listed, each with a teacher who is free then. Change them if you like and save the list as a PNG.</p>
+      </details>
+      <details>
+        <summary>Maths in the morning, PE on Friday</summary>
+        <p>On the Lessons tab, open the “Lesson times” view and choose next to each lesson. Lessons you leave alone can go anywhere.</p>
+      </details>
+      <details>
+        <summary>I made a mistake</summary>
+        <p>“Undo” at the top right takes back your last change. You can press it again and again.</p>
+      </details>
+      <details>
+        <summary>Save and open later</summary>
+        <p>
+          “Save” at the top right keeps the timetable under a name, and “Open” lists what you saved. You can keep as many as you like, for example one per term. If you close
+          without saving, your latest work is still there when you come back.
+        </p>
+      </details>
+      <details>
+        <summary>Move to another computer or keep a backup</summary>
+        <p>
+          Choose “Download as a file” in the File menu. On the other computer, open it with “Open a file from this computer” in the same menu. Nothing you type is sent
+          anywhere; it stays on your computer.
         </p>
       </details>
     </section>

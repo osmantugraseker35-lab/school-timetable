@@ -1,3 +1,4 @@
+import { t } from './dil.ts';
 import type { Block, Course, Doc, School, SchoolClass } from './types.ts';
 import { fitBells, ring, usual } from './zil.ts';
 
@@ -17,8 +18,8 @@ export function parseBlocks(text: string, days = 5): number[] | null {
 /** Bloklar bu okulun haftasına sığmıyorsa nedeni. */
 export function blockProblem({ gunler, saat, ogle = 0 }: School, blocks: number[]): string | null {
   const longest = Math.max(ogle, saat - ogle);
-  if (blocks.length > gunler.length) return `Haftada ${gunler.length} gün var, ders en çok ${gunler.length} parçaya bölünür`;
-  return blocks.some((length) => length > longest) ? `Art arda en çok ${longest} saat konabilir` : null;
+  if (blocks.length > gunler.length) return t('Haftada {0} gün var, ders en çok {0} parçaya bölünür', gunler.length);
+  return blocks.some((length) => length > longest) ? t('Art arda en çok {0} saat konabilir', longest) : null;
 }
 
 /** Bir saat ekler. Tek kalan saat varsa onu ikiye tamamlar, yoksa boş bir güne koyar. */
@@ -39,7 +40,7 @@ export function fewerHours(blocks: number[]): number[] {
 /** Sınıfın düzeyi: `10-B` için 10, hazırlık için 0. */
 export function gradeOf(name: string): number | null {
   const digits = /^\d+/.exec(name)?.[0];
-  return digits ? Number(digits) : /^h(z|az)/i.test(name) ? 0 : null;
+  return digits ? Number(digits) : /^(h(z|az)|prep)/i.test(name) ? 0 : null;
 }
 
 /** `9-A Matematik` */
@@ -47,7 +48,7 @@ export const courseName = (course: Course) => `${course.siniflar.join('+')} ${co
 
 export const courseHours = (course: Course) => course.dagilim.reduce((sum, hours) => sum + hours, 0);
 
-export const slotName = (school: School, slot: number) => `${school.gunler[Math.floor(slot / school.saat)]} ${(slot % school.saat) + 1}. ders`;
+export const slotName = (school: School, slot: number) => `${t(school.gunler[Math.floor(slot / school.saat)]!)} ${t('{0}. ders', (slot % school.saat) + 1)}`;
 
 /** Dersin yeni bloklarına uyan yerler kalır. Kısalan blok yerinde kısalır, karşılığı olmayanın yeri silinir. */
 function keepPlaces(program: Block[], id: number, blocks: number[]): Block[] {
@@ -188,10 +189,10 @@ export function parsePasted(text: string): Pasted {
     const cells = line.split(line.includes('\t') ? '\t' : ';').map((cell) => cell.trim().replace(/\s+/g, ' '));
     const [classes = '', name = '', teachers = '', hours = '', room = ''] = cells;
     const blocks = parseBlocks(hours);
-    if (at === 0 && !blocks && /s[ıi]n[ıi]f|[şs]ube/i.test(classes)) return;
-    if (cells.length < 4) errors.push(`${at + 1}. satırda ${cells.length} sütun var, en az 4 olmalı.`);
-    else if (!classes || !name) errors.push(`${at + 1}. satırda sınıf ya da ders adı boş.`);
-    else if (!blocks) errors.push(`${at + 1}. satırdaki saat anlaşılmadı: "${hours}"`);
+    if (at === 0 && !blocks && /s[ıi]n[ıi]f|[şs]ube|class/i.test(classes)) return;
+    if (cells.length < 4) errors.push(t('{0}. satırda {1} sütun var, en az 4 olmalı.', at + 1, cells.length));
+    else if (!classes || !name) errors.push(t('{0}. satırda sınıf ya da ders adı boş.', at + 1));
+    else if (!blocks) errors.push(t('{0}. satırdaki saat anlaşılmadı: "{1}"', at + 1, hours));
     else courses.push({ ad: name, siniflar: names(classes), ogretmenler: names(teachers), dagilim: blocks, ...(room && { derslik: room }) });
   });
   return { courses, errors };
@@ -206,10 +207,10 @@ export function sortClasses(school: School): School {
 /** Dosyadan gelen verinin biçimi. Adların tutarlılığına çözücü bakar. */
 export function readDoc(text: string): Doc {
   const file = JSON.parse(text) as Partial<Doc> & Partial<School>;
-  if ((file as { tur?: unknown }).tur === 'ogrenci') throw new Error('Bu bir öğrenci programı. Üstten “Kendi programım”ı seçip oradan aç.');
+  if ((file as { tur?: unknown }).tur === 'ogrenci') throw new Error(t('Bu bir öğrenci programı. Üstten “Kendi programım”ı seçip oradan aç.'));
   const okul = (file.okul ?? file) as School;
   const lists = [okul.gunler, okul.siniflar, okul.ogretmenler, okul.dersler];
-  if (!lists.every(Array.isArray) || typeof okul.saat !== 'number') throw new Error('Bu dosya bir çizelge dosyasına benzemiyor.');
+  if (!lists.every(Array.isArray) || typeof okul.saat !== 'number') throw new Error(t('Bu dosya bir çizelge dosyasına benzemiyor.'));
   return { okul: { ...okul, derslikler: okul.derslikler ?? [] }, program: Array.isArray(file.program) ? file.program : [] };
 }
 

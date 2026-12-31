@@ -1,9 +1,12 @@
 import wasmUrl from './cizelge.wasm?url';
+import { type Dil, setDil } from './dil.ts';
 import { Engine } from './engine.ts';
 import type { Block, Line, Reason, School, Step } from './types.ts';
 
 export interface Job {
   school: School;
+  /** İşçide sayfa yoktur, dili iş getirir. */
+  dil: Dil;
   before: Block[];
   seed: number;
   /** Bu kadar milisaniye daha iyisi çıkmazsa durulur. */
@@ -20,9 +23,10 @@ export type Report =
 
 const report = (message: Report) => postMessage(message);
 
-async function work({ school, before, seed, patience }: Job): Promise<void> {
+async function work({ school, dil, before, seed, patience }: Job): Promise<void> {
+  setDil(dil);
   const engine = await Engine.load(wasmUrl);
-  engine.setSchool(school);
+  engine.setSchool(school, dil);
   let step = engine.prepare(before, seed);
   let improved = performance.now();
   while (step.durum === 'araniyor' || step.durum === 'iyilesiyor') {

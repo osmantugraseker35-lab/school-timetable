@@ -80,13 +80,15 @@ export function placeAt(places: Place[], slot: number, length: number): Place | 
   return places.find((place) => place.yer === slot) ?? places.findLast((place) => place.yer < slot && slot < place.yer + length);
 }
 
+const NAMELESS = /^(.+) (öğretmeni|teacher) (\d+)$/;
+
 /** Adı daha yazılmamış öğretmen: `Türk Dili ve Edebiyatı öğretmeni 2` → `TDE öğretmeni 2` */
-export const rowName = (name: string) => name.replace(/^(.+) öğretmeni (\d+)$/, (_, branch: string, number) => `${short(branch)} öğretmeni ${number}`);
+export const rowName = (name: string) => name.replace(NAMELESS, (_, branch: string, word, number) => `${short(branch)} ${word} ${number}`);
 
 /** `Vildan Koç` → `V. Koç`, `Fizik öğretmeni 2` → `Fiz 2` */
 export function shortName(name: string): string {
-  const nameless = rowName(name);
-  if (nameless !== name) return nameless.replace(' öğretmeni', '');
+  const nameless = NAMELESS.exec(name);
+  if (nameless) return `${short(nameless[1]!)} ${nameless[3]}`;
   const parts = name.split(' ');
   return parts.length > 1 ? `${parts[0]![0]}. ${parts.at(-1)}` : name;
 }

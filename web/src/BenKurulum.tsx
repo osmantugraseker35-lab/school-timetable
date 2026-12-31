@@ -1,5 +1,6 @@
 import { useState } from 'react';
 
+import { t } from './dil.ts';
 import type { Shelf } from './kayit.ts';
 import { gradeName, KINDS } from './mufredat.ts';
 import { fromSchool, setGrade } from './ogrenci.ts';
@@ -27,7 +28,7 @@ export function BenKurulum({ student, edit, shelf, school, opened, done, pick }:
 
   const sources = [
     ...(opened ? [{ name: opened.name, doc: opened.doc }] : []),
-    { name: 'Bu cihazdaki okul programı', doc: school() },
+    { name: t('Bu cihazdaki okul programı'), doc: school() },
     ...shelf.list().map((item) => ({ name: item.ad, doc: item.doc })),
   ].filter((item) => item.doc.okul.siniflar.length > 0);
   const [source, setSource] = useState('');
@@ -41,7 +42,7 @@ export function BenKurulum({ student, edit, shelf, school, opened, done, pick }:
 
   return (
     <section className="karsilama">
-      <h2>Sınıfını seç</h2>
+      <h2>{t('Sınıfını seç')}</h2>
       <form
         className="secimler"
         onSubmit={(event) => {
@@ -51,17 +52,17 @@ export function BenKurulum({ student, edit, shelf, school, opened, done, pick }:
         }}
       >
         <label>
-          Okul türü
+          {t('Okul türü')}
           <select value={tur} onChange={(event) => setTur(event.target.value)}>
             {Object.entries(KINDS).map(([key, item]) => (
               <option key={key} value={key}>
-                {item.ad}
+                {t(item.ad)}
               </option>
             ))}
           </select>
         </label>
         <label>
-          Sınıf
+          {t('Sınıf')}
           <select value={grade} onChange={(event) => setDuzey(Number(event.target.value))}>
             {kind.duzeyler.map((item) => (
               <option key={item} value={item}>
@@ -72,24 +73,26 @@ export function BenKurulum({ student, edit, shelf, school, opened, done, pick }:
         </label>
         {fields.length > 0 && (
           <label>
-            Alan
+            {t('Alan')}
             <select value={fields.includes(alan) ? alan : ''} onChange={(event) => setAlan(event.target.value)}>
-              <option value="">Bilmiyorum</option>
+              <option value="">{t('Bilmiyorum')}</option>
               {fields.map((key) => (
-                <option key={key}>{key}</option>
+                <option key={key} value={key}>
+                  {t(key)}
+                </option>
               ))}
             </select>
           </label>
         )}
         <button type="submit" className="ana">
-          Derslerimi getir
+          {t('Derslerimi getir')}
         </button>
       </form>
-      {filled && <p className="soluk">Haftandaki dersler silinir, okul dışı saatlerin kalır. Yanlış olursa “Geri al”.</p>}
+      {filled && <p className="soluk">{t('Haftandaki dersler silinir, okul dışı saatlerin kalır. Yanlış olursa “Geri al”.')}</p>}
 
       {from && (
         <>
-          <h2>Ya da okulun programından al</h2>
+          <h2>{t('Ya da okulun programından al')}</h2>
           <form
             className="secimler"
             onSubmit={(event) => {
@@ -100,7 +103,7 @@ export function BenKurulum({ student, edit, shelf, school, opened, done, pick }:
           >
             {sources.length > 1 && (
               <label>
-                Program
+                {t('Program')}
                 <select value={from.name} onChange={(event) => setSource(event.target.value)}>
                   {sources.map((item) => (
                     <option key={item.name}>{item.name}</option>
@@ -109,7 +112,7 @@ export function BenKurulum({ student, edit, shelf, school, opened, done, pick }:
               </label>
             )}
             <label>
-              Sınıfım
+              {t('Sınıfım')}
               <select value={sinif} onChange={(event) => setChosen(event.target.value)}>
                 {from.doc.okul.siniflar.map((item) => (
                   <option key={item.ad}>{item.ad}</option>
@@ -117,7 +120,7 @@ export function BenKurulum({ student, edit, shelf, school, opened, done, pick }:
               </select>
             </label>
             <button type="submit" className={opened ? 'ana' : undefined}>
-              Programımı al
+              {t('Programımı al')}
             </button>
           </form>
         </>
@@ -125,32 +128,32 @@ export function BenKurulum({ student, edit, shelf, school, opened, done, pick }:
 
       <p className="satir">
         <button type="button" onClick={pick}>
-          Dosyadan aç
+          {t('Dosyadan aç')}
         </button>
-        <span className="soluk">Kendi kaydın ya da okulunun gönderdiği program dosyası.</span>
+        <span className="soluk">{t('Kendi kaydın ya da okulunun gönderdiği program dosyası.')}</span>
       </p>
       {!student.okulTuru && (
-        <p>
+        <p className="satir">
           <button
             type="button"
-            className="bag"
             onClick={() => {
               edit((old) => ({ ...old, okulTuru: 'diger' }));
               finish();
             }}
           >
-            Okulum listede yok, derslerimi kendim yazacağım
+            {t('Boş listeyle başla')}
           </button>
+          <span className="soluk">{t('Okulun listede yoksa derslerini kendin yazarsın.')}</span>
         </p>
       )}
       {opened && (
         <p>
           <button type="button" onClick={done}>
-            Vazgeç
+            {t('Vazgeç')}
           </button>
         </p>
       )}
-      <p className="soluk">Yazdıkların yalnızca bu cihazda durur, hiçbir yere gönderilmez.</p>
+      <p className="soluk">{t('Yazdıkların yalnızca bu cihazda durur, hiçbir yere gönderilmez.')}</p>
     </section>
   );
 }

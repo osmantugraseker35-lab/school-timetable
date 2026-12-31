@@ -1,9 +1,12 @@
+import { t } from './dil.ts';
 import { courseHours } from './edit.ts';
 import { branchOf } from './mufredat.ts';
 import type { Block, Course, Doc, School, Teacher } from './types.ts';
 
 /** Sınırı yazılmamış öğretmenin haftada alabileceği en çok saat: 15 saat maaş, 15 saat ek ders karşılığı. */
 export const LIMIT = 30;
+
+const HOMEROOM = ['Sınıf Öğretmenliği', 'Homeroom'];
 
 export interface Member {
   ad: string;
@@ -116,7 +119,7 @@ export function assign(doc: Doc, movable: (course: Course, id: number) => boolea
       if (!item.classes.some((name) => taught.get(name)?.has(teacher))) sum += 25;
     } else {
       const others = groups.get(item.group);
-      if (others && others.size > 0 && !others.has(teacher)) sum += item.branch === 'Sınıf Öğretmenliği' ? 2000 : 5;
+      if (others && others.size > 0 && !others.has(teacher)) sum += HOMEROOM.includes(item.branch) ? 2000 : 5;
     }
     return sum;
   };
@@ -266,7 +269,7 @@ export function branchList(school: School): Branch[] {
 
 /** Rehberlik gibi branşı olmayan saatler herkese bölüşülür, branşta gereken öğretmen sayısı buna göre çıkar. */
 export function needed(school: School, { ad, saat }: Pick<Branch, 'ad' | 'saat'>): number {
-  if (ad === 'Sınıf Öğretmenliği') return new Set(school.siniflar.filter((item) => item.tur === 'ilkokul').map((item) => item.ad)).size;
+  if (HOMEROOM.includes(ad)) return new Set(school.siniflar.filter((item) => item.tur === 'ilkokul').map((item) => item.ad)).size;
   const all = school.dersler.reduce((sum, course) => sum + courseHours(course), 0);
   const free = school.dersler.reduce((sum, course) => sum + (branchOf(course.ad) === null ? courseHours(course) : 0), 0);
   return Math.max(1, Math.ceil((saat * all) / Math.max(1, all - free) / 24));
@@ -281,7 +284,7 @@ export function setStaff(doc: Doc, ad: string, wanted: number): Doc {
     const taken = new Set(ogretmenler.map((teacher) => teacher.ad));
     const fresh: Teacher[] = [];
     for (let at = 1; fresh.length < wanted - own.length; at++) {
-      const name = `${ad} öğretmeni ${at}`;
+      const name = t('{0} öğretmeni {1}', ad, at);
       if (!taken.has(name)) fresh.push({ ad: name, verebildigi: [ad] });
     }
     ogretmenler = [...ogretmenler, ...fresh];
