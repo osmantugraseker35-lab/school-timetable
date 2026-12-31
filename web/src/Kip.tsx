@@ -14,9 +14,10 @@ export interface ModeProps {
   setMode: (mode: Mode) => void;
 }
 
+const english = document.documentElement.lang === 'en';
 const MODE = 'cizelge-kip';
 const THEME = 'cizelge-tema';
-const NAMES: Record<Mode, string> = { okul: 'Okulun programı', ogrenci: 'Kendi programım' };
+const NAMES: Record<Mode, string> = english ? { okul: 'School timetable', ogrenci: 'My timetable' } : { okul: 'Okulun programı', ogrenci: 'Kendi programım' };
 
 /** Seçim yapılmadıysa: bu cihazda okul kaydı olan kullanıcı eskisi gibi okulun programını görür. */
 function firstMode(box: Storage | null): Mode | null {
@@ -56,23 +57,30 @@ export function Root({ store, shelf, example, student, box }: Props) {
   return (
     <main className="ilk-secim">
       <section className="karsilama">
-        <h1>çizelge</h1>
-        <p>Hangisini yapacaksın?</p>
+        <h1>School Timetable</h1>
+        <p>{english ? 'Which timetable would you like to create?' : 'Hangisini yapacaksın?'}</p>
         <ul>
           <li>
             <button type="button" onClick={() => setMode('ogrenci')}>
               <b>{NAMES.ogrenci}</b>
-              <span>Öğrenciyim. Derslerimi, kursumu ve çalışma saatlerimi yazacağım.</span>
+              <span>{english ? 'Plan my classes, courses and study time.' : 'Öğrenciyim. Derslerimi, kursumu ve çalışma saatlerimi yazacağım.'}</span>
             </button>
           </li>
           <li>
             <button type="button" onClick={() => setMode('okul')}>
               <b>{NAMES.okul}</b>
-              <span>Bütün sınıfların ve öğretmenlerin ders programını hazırlayacağım.</span>
+              <span>{english ? 'Schedule lessons for every class and teacher.' : 'Bütün sınıfların ve öğretmenlerin ders programını hazırlayacağım.'}</span>
             </button>
           </li>
         </ul>
-        <p className="soluk">İstediğin zaman ötekine geçebilirsin.</p>
+        <p className="soluk">{english ? 'You can switch at any time.' : 'İstediğin zaman ötekine geçebilirsin.'}</p>
+        <button type="button" lang={english ? 'tr' : 'en'} onClick={() => {
+          const lang = english ? 'tr' : 'en';
+          try { localStorage.setItem('school-timetable:language', lang); } catch {}
+          const url = new URL(location.href);
+          url.searchParams.set('lang', lang);
+          location.assign(url.href);
+        }}>{english ? 'Türkçe' : 'English'}</button>
         <ThemeButton />
       </section>
     </main>
@@ -89,7 +97,14 @@ export function ModeBar({ mode, setMode }: ModeProps) {
           </button>
         ))}
       </div>
-      <ThemeButton />
+      <button type="button" lang={english ? 'tr' : 'en'} onClick={() => {
+          const lang = english ? 'tr' : 'en';
+          try { localStorage.setItem('school-timetable:language', lang); } catch {}
+          const url = new URL(location.href);
+          url.searchParams.set('lang', lang);
+          location.assign(url.href);
+        }}>{english ? 'Türkçe' : 'English'}</button>
+        <ThemeButton />
     </div>
   );
 }
@@ -121,7 +136,7 @@ function ThemeButton() {
   };
   return (
     <button type="button" className="tema" onClick={toggle}>
-      {dark ? 'Açık tema' : 'Koyu tema'}
+      {english ? (dark ? 'Light theme' : 'Dark theme') : (dark ? 'Açık tema' : 'Koyu tema')}
     </button>
   );
 }

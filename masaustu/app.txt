@@ -1,2 +1,2 @@
-çizelge
+School Timetable
 ../web/dist

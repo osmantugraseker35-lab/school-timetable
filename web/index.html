@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>çizelge: ücretsiz okul ders programı hazırlama</title>
+    <title>School Timetable</title>
     <meta name="description" content="Okulun ders programını tarayıcıda hazırla: ilkokul, ortaokul, lise. Ücretsiz, kurulum ve üyelik yok. Sınıf ve öğretmen programlarını PNG olarak indir." />
     <link rel="canonical" href="https://osmantugraseker35-lab.github.io/cizelge/" />
     <meta property="og:type" content="website" />
@@ -27,5 +27,16 @@
     <div id="kok"></div>
     <noscript>Bu sayfa JavaScript ile çalışır.</noscript>
     <script type="module" src="/src/main.tsx"></script>
-  </body>
+  <script>
+(() => {
+    const key = 'school-timetable:language';
+    const url = new URL(location.href);
+    const requested = url.searchParams.get('lang');
+    let saved;
+    try { saved = localStorage.getItem(key); } catch {}
+    const lang = (requested === 'en' || requested === 'tr' ? requested : saved) === 'tr' ? 'tr' : 'en';
+    document.documentElement.lang = lang;
+  })();
+</script>
+</body>
 </html>
