@@ -6,6 +6,7 @@ import { addCourses, blockProblem, courseHours, parsePasted, removeCourses, setC
 import { Field } from './Field.tsx';
 import { fillIn } from './share.ts';
 import type { State, Store } from './store.ts';
+import { takeDraft } from './taslak.ts';
 import { Wishes } from './Wishes.tsx';
 
 const VIEWS = { hepsi: t('Bütün sınıflar'), tek: t('Tek sınıf'), zaman: t('Ders zamanı') };
@@ -13,8 +14,8 @@ const VIEWS = { hepsi: t('Bütün sınıflar'), tek: t('Tek sınıf'), zaman: t(
 export function Courses({ store, state, open }: { store: Store; state: State; open: number }) {
   const { okul: school } = state.doc;
   const wanted = location.hash.includes('/') ? school.dersler[open] : undefined;
-  const [group, setGroup] = useState('');
-  const [view, setView] = useState<keyof typeof VIEWS>(wanted ? 'tek' : 'hepsi');
+  const [group, setGroup] = useState(() => takeDraft('grup') ?? '');
+  const [view, setView] = useState<keyof typeof VIEWS>(() => (takeDraft('gorunum') as keyof typeof VIEWS | undefined) ?? (wanted ? 'tek' : 'hepsi'));
   const [pasting, setPasting] = useState(false);
   const target = useRef<HTMLTableRowElement>(null);
 
@@ -37,7 +38,7 @@ export function Courses({ store, state, open }: { store: Store; state: State; op
   const room = school.gunler.length * school.saat - closed;
 
   return (
-    <section className="dersler">
+    <section className="dersler" data-koru="gorunum" data-deger={view}>
       <div className="serit">
         {groups.length > 0 && (
           <fieldset className="ikili" aria-label={t('Görünüm')}>
@@ -52,7 +53,7 @@ export function Courses({ store, state, open }: { store: Store; state: State; op
         {groups.length > 0 && view === 'tek' && (
           <label>
             {t('Sınıf')}{' '}
-            <select value={shown} onChange={(event) => setGroup(event.target.value)}>
+            <select data-koru="grup" value={shown} onChange={(event) => setGroup(event.target.value)}>
               {groups.map((name) => (
                 <option key={name}>{name}</option>
               ))}
@@ -87,7 +88,8 @@ export function Courses({ store, state, open }: { store: Store; state: State; op
 /** Satırlar dersler, sütunlar sınıflar. */
 function Matrix({ store, state }: { store: Store; state: State }) {
   const { okul: school } = state.doc;
-  const [extra, setExtra] = useState<string[]>([]);
+  const [extra, setExtra] = useState<string[]>(() => JSON.parse(takeDraft('satirlar') ?? '[]') as string[]);
+  const [draft] = useState(() => takeDraft('yeni'));
   const names = [...new Set([...school.dersler.map((course) => course.ad), ...extra])];
   const cells = new Map<string, number[]>();
   school.dersler.forEach((course, id) => {
@@ -167,6 +169,8 @@ function Matrix({ store, state }: { store: Store; state: State }) {
       </div>
       <form
         className="satir"
+        data-koru="satirlar"
+        data-deger={JSON.stringify(extra)}
         onSubmit={(event) => {
           event.preventDefault();
           const box = event.currentTarget.elements.namedItem('yeni') as HTMLInputElement;
@@ -175,7 +179,7 @@ function Matrix({ store, state }: { store: Store; state: State }) {
           box.value = '';
         }}
       >
-        <input name="yeni" aria-label={t('Yeni dersin adı')} placeholder={t('Yeni dersin adı')} />
+        <input name="yeni" data-koru="yeni" defaultValue={draft} aria-label={t('Yeni dersin adı')} placeholder={t('Yeni dersin adı')} />
         <button type="submit">{t('Satır ekle')}</button>
       </form>
     </>

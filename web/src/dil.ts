@@ -3,6 +3,7 @@
  * Dili sayfa çizilmeden önce index.html seçer.
  */
 import { en } from './en.ts';
+import { keepDrafts } from './taslak.ts';
 
 export type Dil = 'tr' | 'en';
 
@@ -37,5 +38,6 @@ export function switchDil(next: Dil): void {
     url.searchParams.set('lang', next);
   }
   history.replaceState(null, '', url);
+  keepDrafts(document.querySelectorAll<HTMLInputElement>('[data-koru]'));
   location.reload();
 }

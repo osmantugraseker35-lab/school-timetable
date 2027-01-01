@@ -144,7 +144,12 @@ fn solve(path: &str, options: &[&str]) -> Result<u8, String> {
     let (mut seconds, mut seed, mut output, mut before) = (30.0, 1, None, Vec::new());
     for pair in options.chunks(2) {
         match *pair {
-            ["-s", text] => seconds = number::<f64>("-s", text)?.clamp(0.0, 1e6),
+            ["-s", text] => {
+                seconds = match text.parse::<f64>() {
+                    Ok(number) if number >= 0.0 => number.min(1e6),
+                    _ => return Err(say!("-s: \"{text}\" is not a number of seconds.", "-s: \"{text}\" bir saniye sayısı değil.")),
+                };
+            }
             ["--seed" | "--tohum", text] => seed = number(pair[0], text)?,
             ["-o", path] => output = Some(path),
             ["--previous" | "--onceki", path] => before = read_table(&school, path)?,

@@ -7,6 +7,7 @@ import { HandOver } from './HandOver.tsx';
 import type { Side } from './sheet.ts';
 import { Stepper } from './Stepper.tsx';
 import type { Store } from './store.ts';
+import { takeDraft } from './taslak.ts';
 import type { Course, Doc, School } from './types.ts';
 
 const split = (text: string) => text.split(/\s*[+,]\s*/).filter(Boolean);
@@ -165,6 +166,7 @@ function Row({ school, course, side, rowRef, save, remove, give }: RowProps) {
 function NewRow({ school, side, name, add }: { school: School; side: Side | undefined; name: string; add: (course: Course) => void }) {
   const [problem, setProblem] = useState('');
   const row = useRef<HTMLTableRowElement>(null);
+  const [drafts] = useState(() => Object.fromEntries(['sinif', 'ad', 'saat', 'ogretmen', 'derslik'].map((key) => [key, takeDraft(key)])));
   const submit = () => {
     const input = (key: string) => row.current!.querySelector<HTMLInputElement>(`[name=${key}]`);
     const read = (key: string) => input(key)?.value.trim().replace(/\s+/g, ' ') ?? '';
@@ -189,7 +191,7 @@ function NewRow({ school, side, name, add }: { school: School; side: Side | unde
   };
   const cell = (key: string, label: string, props?: React.InputHTMLAttributes<HTMLInputElement>) => (
     <td>
-      <input name={key} aria-label={label} onKeyDown={(event) => event.key === 'Enter' && submit()} {...props} />
+      <input name={key} data-koru={key} aria-label={label} onKeyDown={(event) => event.key === 'Enter' && submit()} {...props} defaultValue={drafts[key] ?? props?.defaultValue} />
     </td>
   );
   return (
