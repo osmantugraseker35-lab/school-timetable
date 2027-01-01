@@ -88,13 +88,13 @@ cargo install --git https://github.com/osmantugraseker35-lab/school-timetable ci
 ```
 
 ```
-cizelge coz okul.json -s 30 -o program.json    search for 30 seconds
-cizelge coz okul.json --onceki program.json    fix an existing timetable, moving little
-cizelge denetle okul.json program.json         list the places that break a rule
-cizelge ornek 24 1 > okul.json                 make a 24-class school to try
+cizelge solve okul.json -s 30 -o program.json    search for 30 seconds
+cizelge solve okul.json --previous program.json  fix an existing timetable, moving little
+cizelge check okul.json program.json             list the places that break a rule
+cizelge sample 24 1 > okul.json                  make a 24-class school to try
 ```
 
-The file from File > Download as a file in the page can be given here as the school, and the one written with `-o` opens in the page. See [ornekler/lise.json](ornekler/lise.json) for the format. The command line speaks Turkish.
+The file from File > Download as a file in the page can be given here as the school, and the one written with `-o` opens in the page. See [ornekler/lise.json](ornekler/lise.json) for the format. The command line writes in English; `--lang tr` switches to Turkish.
 
 ## Limits
 
@@ -221,7 +221,7 @@ cizelge denetle okul.json program.json         kurala uymayan yerleri yazar
 cizelge ornek 24 1 > okul.json                 denemek için 24 sınıflık okul üretir
 ```
 
-Sayfada Dosya > Dosya olarak indir ile inen dosya burada okul olarak verilebilir, `-o` ile yazılan da sayfada açılır. Biçimin örneği [ornekler/lise.json](ornekler/lise.json).
+Sayfada Dosya > Dosya olarak indir ile inen dosya burada okul olarak verilebilir, `-o` ile yazılan da sayfada açılır. Biçimin örneği [ornekler/lise.json](ornekler/lise.json). Komut satırı İngilizce yazar, `--lang tr` ile Türkçeye geçer.
 
 ## Sınırları
 
